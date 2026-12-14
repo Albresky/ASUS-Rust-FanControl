@@ -17,8 +17,7 @@
 
 ## Download
 
-- **Latest Release**: Visit [GitHub Releases](https://github.com/Albresky/ASUS-Rust-FanControl/releases/latest)
-- **v0.2.0 Direct Download (Windows x64)**: [ASUS-TUF-Fan-Control-v0.2.0-windows-x86_64.exe](https://github.com/Albresky/ASUS-Rust-FanControl/releases/download/v0.2.0/ASUS-TUF-Fan-Control-v0.2.0-windows-x86_64.exe)
+- **Latest Release**: [GitHub Releases](https://github.com/Albresky/ASUS-Rust-FanControl/releases/latest)
 
 ---
 
