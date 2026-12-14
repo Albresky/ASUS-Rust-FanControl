@@ -1,0 +1,17 @@
+# Rust / Cargo build outputs
+/target/
+/target_rel/
+**/*.rs.bk
+*.pdb
+
+# Generated preview & runtime artifacts
+assets/logo_preview.png
+*.log
+*.tmp
+
+# OS & IDE files
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/
+.idea/
