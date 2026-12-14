@@ -1,0 +1,78 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  TUF Fan Control - Official-Inspired Tactical Emblem (Editable Vector Master)
+  Design Concept:
+    - Outer Frame: 45-degree chamfered obsidian tactical armor plate (#16181C) with steel bevel (#343840)
+      ensuring crisp contrast on both Light and Dark taskbars/title bars.
+    - Core Wings: Iconic TUF 4-column angled V-shield geometry symbolizing dual CPU/GPU airflow channels.
+      Left outer + inner wings & right inner wing in TUF Industrial Amber Gold (#E58E1A / #F5A623).
+      Right outer split "F" wing in Brushed Steel (#E6E8EC) + Amber, representing Fan / Flow control.
+    - Thermal Core: Subtle geometric diamond at the V-apex representing active thermal telemetry.
+-->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256">
+  <defs>
+    <linearGradient id="bgGrad" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#202329"/>
+      <stop offset="100%" stop-color="#111316"/>
+    </linearGradient>
+    <linearGradient id="amberGrad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#F6B026"/>
+      <stop offset="100%" stop-color="#DF7E10"/>
+    </linearGradient>
+    <linearGradient id="steelGrad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#F2F4F8"/>
+      <stop offset="100%" stop-color="#B8C0CC"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Tactical Chamfered Octagon Armor Backing -->
+  <polygon
+    id="armor-backing"
+    points="38,10 218,10 246,38 246,218 218,246 38,246 10,218 10,38"
+    fill="url(#bgGrad)"
+    stroke="#343840"
+    stroke-width="6"
+    stroke-linejoin="miter"/>
+
+  <!-- Subtle Inner Tactical Accent Line (top/bottom) -->
+  <line x1="76" y1="24" x2="180" y2="24" stroke="#E58E1A" stroke-width="3" opacity="0.55"/>
+
+  <!-- TUF-Inspired V-Shield Airflow Wings -->
+  <g id="tuf-wings">
+    <!-- Left Outer Wing -->
+    <polygon
+      id="wing-left-outer"
+      points="44,54 80,75 80,152 44,131"
+      fill="url(#amberGrad)"/>
+
+    <!-- Left Inner Tall Wing -->
+    <polygon
+      id="wing-left-inner"
+      points="90,81 123,100 123,200 90,181"
+      fill="url(#amberGrad)"/>
+
+    <!-- Right Inner Tall Wing -->
+    <polygon
+      id="wing-right-inner"
+      points="133,100 166,81 166,181 133,200"
+      fill="url(#amberGrad)"/>
+
+    <!-- Right Outer Upper Wing (Split "F" Top - Brushed Steel for Dual-Channel Contrast) -->
+    <polygon
+      id="wing-right-top"
+      points="176,75 212,54 212,92 176,113"
+      fill="url(#steelGrad)"/>
+
+    <!-- Right Outer Lower Wing (Split "F" Bottom - TUF Amber) -->
+    <polygon
+      id="wing-right-bottom"
+      points="176,125 212,104 212,131 176,152"
+      fill="url(#amberGrad)"/>
+  </g>
+
+  <!-- Thermal Telemetry Core Diamond -->
+  <polygon
+    id="thermal-core"
+    points="128,208 139,219 128,230 117,219"
+    fill="#F6B026"/>
+</svg>

@@ -1,0 +1,4 @@
+1 ICON "fan.ico"
+#ifdef EMBED_ADMIN_MANIFEST
+1 24 "app.manifest"
+#endif
