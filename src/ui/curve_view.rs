@@ -1,37 +1,111 @@
 use crate::config::AppConfig;
 use crate::core::curve::{CurvePoint, FanCurveEngine};
 use crate::core::mode::ControlMode;
+use crate::core::optimizer::{
+    search_optimal_curve, OptimizationGoal, OptimizationResult, SmartProfile,
+};
 use crate::core::telemetry::TelemetrySnapshot;
 use crate::i18n::I18n;
 use crate::ui::canvas::{PointF, RectF, TextAlign, UiCtx};
 use crate::ui::theme::Color;
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum CurveSubTab {
+    Editor,
+    SmartOptimizer,
+}
+
 pub enum CurveAction {
     None,
     ApplyAndSave,
     ActivateCurveMode,
+    StartCalibration,
+    CancelCalibration,
+    ResetThermalLearning,
+    ApplyOptimized {
+        cpu_points: Vec<CurvePoint>,
+        gpu_points: Option<Vec<CurvePoint>>,
+    },
 }
 
+#[allow(clippy::too_many_arguments)]
 pub fn render_curve_view(
     ui: &mut UiCtx<'_>,
     area: RectF,
     snap: &TelemetrySnapshot,
+    profile: &SmartProfile,
     cfg: &mut AppConfig,
+    sub_tab: &mut CurveSubTab,
     selected_channel: &mut usize,
+    opt_goal: &mut OptimizationGoal,
+    opt_preview: &mut Option<(OptimizationResult, Option<OptimizationResult>)>,
     tr: &I18n,
 ) -> CurveAction {
+    // Sub-tab bar: [ 手动编辑 ] | [ 智能寻优 ]
+    if ui.underline_tab(
+        RectF::new(area.x, area.y, 102.0, 26.0),
+        &tr.tab_curve_edit,
+        *sub_tab == CurveSubTab::Editor,
+    ) {
+        *sub_tab = CurveSubTab::Editor;
+    }
+    if ui.underline_tab(
+        RectF::new(area.x + 106.0, area.y, 114.0, 26.0),
+        &tr.tab_curve_smart,
+        *sub_tab == CurveSubTab::SmartOptimizer,
+    ) {
+        *sub_tab = CurveSubTab::SmartOptimizer;
+        if opt_preview.is_none() {
+            let main_res = search_optimal_curve(
+                profile,
+                *opt_goal,
+                cfg.curve.min_pwm_pct,
+                cfg.curve.max_pwm_pct,
+                false,
+            );
+            let gpu_res = if cfg.curve.separate_cpu_gpu {
+                Some(search_optimal_curve(
+                    profile,
+                    *opt_goal,
+                    cfg.curve.min_pwm_pct,
+                    cfg.curve.max_pwm_pct,
+                    true,
+                ))
+            } else {
+                None
+            };
+            *opt_preview = Some((main_res, gpu_res));
+        }
+    }
+
+    let body = RectF::new(area.x, area.y + 34.0, area.w, (area.h - 34.0).max(260.0));
+
+    if *sub_tab == CurveSubTab::SmartOptimizer {
+        return render_smart_optimizer_view(
+            ui,
+            body,
+            snap,
+            profile,
+            cfg,
+            selected_channel,
+            opt_goal,
+            opt_preview,
+            tr,
+        );
+    }
+
     let mut action = CurveAction::None;
     let gap = 10.0;
     let separate = cfg.curve.separate_cpu_gpu;
     let is_gpu_ch = separate && *selected_channel == 1;
 
-    let chart_h = 252.0;
-    let chart_card = RectF::new(area.x, area.y, area.w, chart_h);
+    let chart_h = 236.0;
+    let chart_card = RectF::new(body.x, body.y, body.w, chart_h);
     let table_card = RectF::new(
-        area.x,
-        area.y + chart_h + gap,
-        area.w,
-        (area.h - chart_h - gap).max(160.0),
+        body.x,
+        body.y + chart_h + gap,
+        body.w,
+        (body.h - chart_h - gap).max(150.0),
     );
 
     // 1. Curve Editor Chart Card
@@ -491,6 +565,379 @@ pub fn render_curve_view(
     if modified {
         active_pts.sort_by_key(|p| p.temp);
         action = CurveAction::ApplyAndSave;
+    }
+
+    action
+}
+
+#[allow(clippy::too_many_arguments)]
+fn render_smart_optimizer_view(
+    ui: &mut UiCtx<'_>,
+    area: RectF,
+    snap: &TelemetrySnapshot,
+    profile: &SmartProfile,
+    cfg: &AppConfig,
+    selected_channel: &mut usize,
+    opt_goal: &mut OptimizationGoal,
+    opt_preview: &mut Option<(OptimizationResult, Option<OptimizationResult>)>,
+    tr: &I18n,
+) -> CurveAction {
+    let mut action = CurveAction::None;
+    let gap = 10.0;
+    let top_h = 114.0;
+    let half_w = (area.w - gap) * 0.5;
+
+    let calib_card = RectF::new(area.x, area.y, half_w, top_h);
+    let learn_card = RectF::new(area.x + half_w + gap, area.y, half_w, top_h);
+    let search_card = RectF::new(
+        area.x,
+        area.y + top_h + gap,
+        area.w,
+        (area.h - top_h - gap).max(200.0),
+    );
+
+    // 1. Phase 1: Hardware Fan Calibration Card
+    ui.panel(calib_card);
+    let ci = calib_card.inset(12.0);
+    ui.draw_section_heading(ci.x, ci.y + 1.0, &tr.sec_smart_calib);
+
+    if snap.calibrating {
+        let cancel_r = RectF::new(ci.right() - 78.0, ci.y, 78.0, 22.0);
+        if ui.button(cancel_r, &tr.btn_cancel_calib, true, Some(ui.pal.crit)) {
+            action = CurveAction::CancelCalibration;
+        }
+        ui.text(
+            RectF::new(ci.x, ci.y + 32.0, ci.w, 20.0),
+            &format!(
+                "{} · {}% PWM ({:.0}%)",
+                tr.lbl_calib_running,
+                snap.calib_step_pwm,
+                snap.calib_progress * 100.0
+            ),
+            9,
+            false,
+            ui.pal.accent,
+            TextAlign::Left,
+        );
+        ui.draw_telemetry_bar(
+            RectF::new(ci.x, ci.y + 62.0, ci.w, 4.0),
+            snap.calib_progress,
+            ui.pal.cpu_color,
+            ui.pal.accent,
+        );
+    } else {
+        let start_r = RectF::new(ci.right() - 96.0, ci.y, 96.0, 22.0);
+        if ui.button(start_r, &tr.btn_start_calib, false, Some(ui.pal.accent)) {
+            action = CurveAction::StartCalibration;
+        }
+        if profile.hardware.calibrated {
+            ui.text(
+                RectF::new(ci.x, ci.y + 32.0, ci.w, 18.0),
+                &format!(
+                    "Spin-up: {}% / {}%   |   Knee: {}%",
+                    profile.hardware.cpu_spinup_pwm,
+                    profile.hardware.gpu_spinup_pwm,
+                    profile.hardware.efficiency_knee_pwm
+                ),
+                8,
+                false,
+                ui.pal.text_primary,
+                TextAlign::Left,
+            );
+            ui.text(
+                RectF::new(ci.x, ci.y + 54.0, ci.w, 18.0),
+                &format!(
+                    "Max RPM: CPU {} / GPU {}",
+                    profile.hardware.cpu_max_rpm, profile.hardware.gpu_max_rpm
+                ),
+                8,
+                false,
+                ui.pal.text_secondary,
+                TextAlign::Left,
+            );
+        } else {
+            ui.text(
+                RectF::new(ci.x, ci.y + 36.0, ci.w, 36.0),
+                &tr.lbl_calib_uncalibrated,
+                8,
+                false,
+                ui.pal.text_muted,
+                TextAlign::Left,
+            );
+        }
+    }
+
+    // 2. Phase 2: Passive Online Thermal Learning Card
+    ui.panel(learn_card);
+    let li = learn_card.inset(12.0);
+    ui.draw_section_heading(li.x, li.y + 1.0, &tr.sec_smart_learn);
+    let reset_r = RectF::new(li.right() - 78.0, li.y, 78.0, 22.0);
+    if ui.button(reset_r, &tr.btn_reset_learn, false, None) {
+        action = CurveAction::ResetThermalLearning;
+    }
+
+    let p90_c = profile
+        .thermal
+        .p90_temp(false)
+        .map(|v| format!("{v}°"))
+        .unwrap_or_else(|| "--".into());
+    let p90_g = profile
+        .thermal
+        .p90_temp(true)
+        .map(|v| format!("{v}°"))
+        .unwrap_or_else(|| "--".into());
+    ui.text(
+        RectF::new(li.x, li.y + 32.0, li.w, 18.0),
+        &format!(
+            "Samples: {}   |   Idle: {:.0}° / {:.0}°",
+            profile.thermal.total_samples,
+            profile.thermal.idle_cpu_ema,
+            profile.thermal.idle_gpu_ema
+        ),
+        8,
+        false,
+        ui.pal.text_primary,
+        TextAlign::Left,
+    );
+    ui.text(
+        RectF::new(li.x, li.y + 54.0, li.w, 18.0),
+        &format!(
+            "P90: CPU {p90_c} / GPU {p90_g}   |   High-Temp: {}",
+            profile.thermal.throttle_events_cpu + profile.thermal.throttle_events_gpu
+        ),
+        8,
+        false,
+        ui.pal.text_secondary,
+        TextAlign::Left,
+    );
+
+    // 3. Heuristic Search & Comparison Preview Card
+    ui.panel(search_card);
+    let si = search_card.inset(12.0);
+    ui.draw_section_heading(si.x, si.y + 2.0, &tr.sec_smart_search);
+
+    let separate = cfg.curve.separate_cpu_gpu;
+    let is_gpu_ch = separate && *selected_channel == 1;
+
+    // Goal selector + Search + Apply buttons
+    let mut recompute = false;
+    let goals = [
+        (OptimizationGoal::Silent, tr.goal_silent.as_str(), 68.0),
+        (OptimizationGoal::Balanced, tr.goal_balanced.as_str(), 68.0),
+        (OptimizationGoal::Cool, tr.goal_cool.as_str(), 68.0),
+    ];
+    let mut gx = si.x;
+    let gy = si.y + 28.0;
+    ui.text(
+        RectF::new(gx, gy, 64.0, 24.0),
+        &tr.lbl_opt_goal,
+        9,
+        false,
+        ui.pal.text_muted,
+        TextAlign::Left,
+    );
+    gx += 68.0;
+    for (g, lbl, bw) in goals {
+        if ui.button(RectF::new(gx, gy, bw, 24.0), lbl, *opt_goal == g, None) && *opt_goal != g {
+            *opt_goal = g;
+            recompute = true;
+        }
+        gx += bw + 6.0;
+    }
+
+    if separate {
+        gx += 8.0;
+        if ui.button(
+            RectF::new(gx, gy, 72.0, 24.0),
+            &tr.tab_curve_cpu,
+            !is_gpu_ch,
+            if !is_gpu_ch { Some(ui.pal.cpu_color) } else { None },
+        ) {
+            *selected_channel = 0;
+        }
+        gx += 76.0;
+        if ui.button(
+            RectF::new(gx, gy, 72.0, 24.0),
+            &tr.tab_curve_gpu,
+            is_gpu_ch,
+            if is_gpu_ch { Some(ui.pal.gpu_color) } else { None },
+        ) {
+            *selected_channel = 1;
+        }
+    }
+
+    let apply_r = RectF::new(si.right() - 94.0, gy, 94.0, 24.0);
+    let run_r = RectF::new(apply_r.x - 102.0, gy, 96.0, 24.0);
+    if ui.button(run_r, &tr.btn_run_search, false, None) {
+        recompute = true;
+    }
+
+    if recompute || opt_preview.is_none() {
+        let main_res = search_optimal_curve(
+            profile,
+            *opt_goal,
+            cfg.curve.min_pwm_pct,
+            cfg.curve.max_pwm_pct,
+            false,
+        );
+        let gpu_res = if separate {
+            Some(search_optimal_curve(
+                profile,
+                *opt_goal,
+                cfg.curve.min_pwm_pct,
+                cfg.curve.max_pwm_pct,
+                true,
+            ))
+        } else {
+            None
+        };
+        *opt_preview = Some((main_res, gpu_res));
+    }
+
+    if ui.button(apply_r, &tr.btn_apply_opt, true, Some(ui.pal.accent)) {
+        if let Some((main_res, gpu_res)) = opt_preview.as_ref() {
+            action = CurveAction::ApplyOptimized {
+                cpu_points: main_res.points.clone(),
+                gpu_points: gpu_res.as_ref().map(|r| r.points.clone()),
+            };
+        }
+    }
+
+    // Score & legend bar
+    let bar_y = gy + 30.0;
+    if let Some((main_res, gpu_res)) = opt_preview.as_ref() {
+        let shown_res = if is_gpu_ch {
+            gpu_res.as_ref().unwrap_or(main_res)
+        } else {
+            main_res
+        };
+        ui.text(
+            RectF::new(si.x, bar_y, 260.0, 18.0),
+            &format!(
+                "{} {}/100    {} {}/100",
+                tr.lbl_score_quiet, shown_res.quiet_score, tr.lbl_score_cool, shown_res.cooling_score
+            ),
+            8,
+            true,
+            ui.pal.text_secondary,
+            TextAlign::Left,
+        );
+        ui.text(
+            RectF::new(si.right() - 210.0, bar_y, 210.0, 18.0),
+            &format!("--- {}     ━━ {}", tr.lbl_legend_cur, tr.lbl_legend_rec),
+            8,
+            false,
+            ui.pal.text_muted,
+            TextAlign::Right,
+        );
+
+        // Comparison plot (Current dashed vs Recommended solid)
+        let plot_outer = RectF::new(si.x, bar_y + 22.0, si.w, (si.bottom() - bar_y - 22.0).max(100.0));
+        let pad_l = 36.0;
+        let pad_r = 12.0;
+        let pad_t = 14.0;
+        let pad_b = 20.0;
+        let plot = RectF::new(
+            plot_outer.x + pad_l,
+            plot_outer.y + pad_t,
+            (plot_outer.w - pad_l - pad_r).max(40.0),
+            (plot_outer.h - pad_t - pad_b).max(40.0),
+        );
+        ui.fill_rect(plot, ui.pal.bg_inset);
+        ui.stroke_rect(plot, ui.pal.border);
+
+        let t_to_x = |t: f64| -> f32 { plot.x + (((t - 30.0) / 70.0).clamp(0.0, 1.0) as f32) * plot.w };
+        let p_to_y = |p: f64| -> f32 { plot.bottom() - ((p / 100.0).clamp(0.0, 1.0) as f32) * plot.h };
+
+        for pct in (0..=100).step_by(20) {
+            let y = p_to_y(pct as f64);
+            ui.line(plot.x + 1.0, y, plot.right() - 1.0, y, ui.pal.grid_major);
+            ui.text(
+                RectF::new(plot_outer.x, y - 8.0, pad_l - 4.0, 16.0),
+                &format!("{pct}%"),
+                8,
+                false,
+                ui.pal.text_muted,
+                TextAlign::Right,
+            );
+        }
+        for deg in (30..=100).step_by(10) {
+            let x = t_to_x(deg as f64);
+            if deg > 30 && deg < 100 {
+                ui.line(x, plot.y + 1.0, x, plot.bottom() - 1.0, ui.pal.grid_major);
+            }
+            ui.text(
+                RectF::new(x - 18.0, plot.bottom() + 2.0, 36.0, 16.0),
+                &format!("{deg}°"),
+                8,
+                false,
+                ui.pal.text_muted,
+                TextAlign::Center,
+            );
+        }
+
+        let cur_pts = if !separate {
+            &cfg.curve.points
+        } else if is_gpu_ch {
+            &cfg.curve.gpu_points
+        } else {
+            &cfg.curve.cpu_points
+        };
+
+        let build_poly = |pts: &[CurvePoint]| -> Vec<PointF> {
+            let mut v = Vec::with_capacity(pts.len() + 2);
+            if let Some(f) = pts.first() {
+                v.push(PointF {
+                    x: ui.sf(t_to_x(30.0)),
+                    y: ui.sf(p_to_y(f.pwm as f64)),
+                });
+            }
+            for p in pts {
+                v.push(PointF {
+                    x: ui.sf(t_to_x(p.temp as f64)),
+                    y: ui.sf(p_to_y(p.pwm as f64)),
+                });
+            }
+            if let Some(l) = pts.last() {
+                v.push(PointF {
+                    x: ui.sf(t_to_x(100.0)),
+                    y: ui.sf(p_to_y(l.pwm as f64)),
+                });
+            }
+            v
+        };
+
+        let cur_poly = build_poly(cur_pts);
+        let rec_poly = build_poly(&shown_res.points);
+        let rec_col = if separate {
+            if is_gpu_ch { ui.pal.gpu_color } else { ui.pal.cpu_color }
+        } else {
+            ui.pal.accent
+        };
+        let cur_col = Color::rgba(ui.pal.text_muted.r, ui.pal.text_muted.g, ui.pal.text_muted.b, 170);
+
+        ui.gdiplus.with_graphics(ui.hdc, |gp, g| {
+            for w in cur_poly.windows(2) {
+                gp.draw_line_aa(g, w[0].x, w[0].y, w[1].x, w[1].y, cur_col, ui.sf(1.2), 1);
+            }
+            gp.draw_lines_aa(g, &rec_poly, rec_col, ui.sf(2.0));
+        });
+
+        for p in &shown_res.points {
+            let nx = t_to_x(p.temp as f64);
+            let ny = p_to_y(p.pwm as f64);
+            ui.fill_rect(RectF::new(nx - 3.5, ny - 3.5, 7.0, 7.0), rec_col);
+            let ly = if ny - 18.0 < plot.y + 2.0 { ny + 6.0 } else { ny - 18.0 };
+            let lx = (nx - 22.0).clamp(plot.x + 2.0, plot.right() - 44.0);
+            ui.text(
+                RectF::new(lx, ly, 44.0, 14.0),
+                &format!("{}°/{}%", p.temp, p.pwm),
+                8,
+                false,
+                ui.pal.text_primary,
+                TextAlign::Center,
+            );
+        }
     }
 
     action

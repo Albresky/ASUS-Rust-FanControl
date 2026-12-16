@@ -27,6 +27,7 @@ use windows_sys::Win32::UI::WindowsAndMessaging::{
 
 use crate::config::{AppConfig, CloseAction};
 use crate::core::mode::{ControlMode, FirmwarePreset};
+use crate::core::optimizer::{OptimizationGoal, OptimizationResult};
 use crate::hardware::resources::{
     copy_to_clipboard, is_autostart_enabled, open_url, save_log_file_dialog,
     set_autostart_enabled, to_wide_null,
@@ -34,7 +35,7 @@ use crate::hardware::resources::{
 use crate::hardware::worker::{HardwareWorker, WM_APP_TELEMETRY};
 use crate::i18n::{I18n, Language};
 use crate::ui::canvas::{FontCache, GdiPlus, InputState, RectF, TextAlign, UiCtx};
-use crate::ui::curve_view::{render_curve_view, CurveAction};
+use crate::ui::curve_view::{render_curve_view, CurveAction, CurveSubTab};
 use crate::ui::monitor_view::{render_monitor_view, MonitorAction};
 use crate::ui::settings_view::{render_settings_view, SettingsAction, SettingsTab};
 use crate::ui::theme::{Color, Palette};
@@ -123,7 +124,10 @@ struct AppState {
     loaded_lang: Language,
     page: MainPage,
     settings_tab: SettingsTab,
+    curve_sub_tab: CurveSubTab,
     curve_channel: usize,
+    opt_goal: OptimizationGoal,
+    opt_preview: Option<(OptimizationResult, Option<OptimizationResult>)>,
     log_scroll: usize,
     log_sel: Option<(usize, usize)>,
     about_scroll: usize,
@@ -460,12 +464,17 @@ impl AppState {
                     );
                 }
                 MainPage::Curve => {
+                    let profile_clone = self.worker.shared.lock().unwrap().smart_profile.clone();
                     pending_curve = render_curve_view(
                         &mut ui,
                         content,
                         &snap,
+                        &profile_clone,
                         &mut self.cfg,
+                        &mut self.curve_sub_tab,
                         &mut self.curve_channel,
+                        &mut self.opt_goal,
+                        &mut self.opt_preview,
                         &self.tr,
                     );
                 }
@@ -625,6 +634,38 @@ impl AppState {
                 self.worker.post_config(self.cfg.clone(), true);
                 self.worker.post_curve_mode();
                 self.save_config(false);
+            }
+            CurveAction::StartCalibration => {
+                self.worker.post_start_calibration();
+                self.request_redraw();
+            }
+            CurveAction::CancelCalibration => {
+                self.worker.post_cancel_calibration();
+                self.request_redraw();
+            }
+            CurveAction::ResetThermalLearning => {
+                self.worker.post_reset_thermal_learning();
+                self.opt_preview = None;
+                self.request_redraw();
+            }
+            CurveAction::ApplyOptimized {
+                cpu_points,
+                gpu_points,
+            } => {
+                if self.cfg.curve.separate_cpu_gpu {
+                    self.cfg.curve.cpu_points = cpu_points;
+                    if let Some(gp) = gpu_points {
+                        self.cfg.curve.gpu_points = gp;
+                    }
+                } else {
+                    self.cfg.curve.points = cpu_points;
+                }
+                self.worker.post_config(self.cfg.clone(), true);
+                self.save_config(false);
+                let msg = self.tr.toast_opt_applied.clone();
+                self.worker.push_log(&msg);
+                self.set_toast(msg);
+                self.request_redraw();
             }
         }
 
@@ -859,7 +900,10 @@ pub fn run_native_window(cfg: AppConfig, config_path: PathBuf, mock_mode: bool) 
         loaded_lang,
         page: MainPage::Monitor,
         settings_tab: SettingsTab::AppearanceChart,
+        curve_sub_tab: CurveSubTab::Editor,
         curve_channel: 0,
+        opt_goal: OptimizationGoal::Balanced,
+        opt_preview: None,
         log_scroll: 0,
         log_sel: None,
         about_scroll: 0,
