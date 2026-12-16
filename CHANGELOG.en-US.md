@@ -1,5 +1,11 @@
 # Changelog
 
+## v0.2.1 (2026-12-16)
+- Added Smart Fan Curve Optimizer under Fan Curve → Smart Optimizer
+- Phase 1 Active Fan Calibration: automated 30s PWM sweep (0%→100%) measuring real spin-up deadband, max CPU/GPU RPM, and acoustic efficiency knee with thermal safety abort
+- Phase 2 Passive Online Thermal Learning: added NVML GPU board power draw and Win32 CPU utilization sampling to continuously learn idle floor, P90 load temperature, and high-temp events in `smart_profile.toml`
+- Heuristic Multi-Objective Search: uses aeroacoustic 5th-power modeling with Simulated Annealing + coordinate refinement to generate monotonic, slope-bounded Quiet / Balanced / Cool curves with scores and overlay comparison preview
+
 ## v0.2.0 (2026-12-14)
 - Rewritten in Rust with native Win32 + GDI/GDI+ double-buffered rendering (~4.5 MB private RAM, zero OpenGL driver overhead)
 - Redesigned UI following Armoury Crate Light & TUF Gaming Dark themes with automatic Windows theme sync, Microsoft YaHei typography, and unified borderless title bar

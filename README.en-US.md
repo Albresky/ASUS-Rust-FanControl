@@ -45,6 +45,7 @@
 - **Ultra-Lightweight**: Pure native Rust + Win32 + GDI/GDI+ double-buffered rendering using only **~4.5 MB** RAM, with zero OpenGL driver overhead, no dGPU wakeups, and a **<3 MB** standalone binary
 - **Mutually Exclusive Fan Control**: Clean 3-way switch between **EC Preset** (Silent / Performance / Turbo), **Manual PWM**, and **Fan Curve** to prevent firmware and software conflicts
 - **Dual Curve Control Schemes**: Supports both **CPU+GPU Linked** and **CPU / GPU Independent** fan curves with direct node dragging, rolling-average smoothing, downward hysteresis, asymmetric slew-rate limiting, EC write deadband, and thermal fail-safe override
+- **Smart Curve Optimizer**: Combines automated 30s fan hardware sweep calibration (spin-up deadband / max RPM / acoustic knee) with passive online thermal profiling (idle floor / P90 load / power draw) and heuristic multi-objective search with live curve comparison
 - **High-Precision Thermal Oscilloscope**: Anti-aliased thin traces, multi-range time windows, hover crosshair readout, and live 0s edge temperature tracking
 
 ---
@@ -55,7 +56,7 @@
 - **Low-Level Interfaces**:
   - `\\.\ATKACPI` (`IOCTL 0x0022240C`): Reads fan RPM and switches BIOS/EC performance presets
   - `AsusWinIO64.dll` (embedded, auto-elevated to `SYSTEM` via embedded `PsExec64.exe`): Takes over EC PWM duty for 0–100% manual and curve control
-  - `nvml.dll`: Reads NVIDIA GPU core temperature and device model name directly
+  - `nvml.dll`: Reads NVIDIA GPU core temperature, real-time power draw, and device model name directly
 
 ---
 
@@ -75,7 +76,7 @@ ASUS-Rust-FanControl/
 └── src/
     ├── main.rs                 # Entry point, single-instance lock, and SYSTEM auto-elevation
     ├── config/                 # TOML configuration model, validation, and persistence
-    ├── core/                   # Mutually exclusive modes, fan curve engine, and telemetry ring buffer
+    ├── core/                   # Mutually exclusive modes, fan curve engine, smart optimizer, and telemetry buffer
     ├── hardware/               # ATKACPI / AsusWinIO64 / NVML / Mock clients and background worker
     ├── i18n/                   # Compile-time localization and changelog loader
     └── ui/                     # Native Win32/GDI+ canvas engine, themes, and application views
