@@ -1,6 +1,6 @@
 [package]
 name = "asus-rust-fancontrol"
-version = "0.2.0"
+version = "0.2.1"
 edition = "2021"
 description = "ASUS TUF Fan Control - Native Win32/GDI+ fan controller and thermal monitor for ASUS TUF FX506HM"
 repository = "https://github.com/Albresky/ASUS-Rust-FanControl"

@@ -6,7 +6,7 @@
     <img src="https://img.shields.io/badge/Rust-1.100%2B-orange?logo=rust" alt="Rust" />
     <img src="https://img.shields.io/badge/Platform-Windows%20x64-0078D6?logo=windows" alt="Windows x64" />
     <img src="https://img.shields.io/badge/RAM-~4.5%20MB-22C55E" alt="RAM" />
-    <img src="https://img.shields.io/badge/Version-v0.2.0-E58E1A" alt="Version" />
+    <img src="https://img.shields.io/badge/Version-v0.2.1-E58E1A" alt="Version" />
     <a href="https://github.com/Albresky"><img src="https://img.shields.io/badge/Author-Albresky-2D5BE3?logo=github" alt="Author Albresky" /></a>
   </p>
 </div>
@@ -96,7 +96,7 @@ ASUS-Rust-FanControl/
 # 运行单元测试
 cargo test --no-default-features
 
-# 构建生产版 Release（输出 ASUS-TUF-Fan-Control-v0.2.0-windows-x86_64.exe）
+# 构建生产版 Release（输出 ASUS-TUF-Fan-Control-v0.2.1-windows-x86_64.exe）
 .\build.ps1
 
 # 离线仿真模式调试 UI（不访问真实 EC/ACPI）
