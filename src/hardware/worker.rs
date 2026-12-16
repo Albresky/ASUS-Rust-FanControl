@@ -6,13 +6,14 @@ use std::time::{Duration, Instant};
 use crate::config::{AppConfig, TempSource};
 use crate::core::curve::FanCurveEngine;
 use crate::core::mode::{ControlMode, FirmwarePreset};
+use crate::core::optimizer::{FanHardwareProfile, SmartProfile};
 use crate::core::telemetry::{HistoryPoint, TelemetryRingBuffer, TelemetrySnapshot};
 use crate::hardware::asus_winio::AsusWinIoClient;
 use crate::hardware::atk_acpi::{AtkAcpiClient, DEVID_PERF_MODE};
 use crate::hardware::mock::MockHardware;
 use crate::hardware::nvml::NvmlClient;
 use crate::hardware::resources::{
-    clean_gpu_name, is_system_account, read_cpu_model_name,
+    clean_gpu_name, is_system_account, read_cpu_model_name, CpuLoadSampler,
 };
 
 use windows_sys::Win32::UI::WindowsAndMessaging::PostMessageW;
@@ -25,6 +26,9 @@ enum PendingCmd {
     SetPreset(FirmwarePreset),
     SetManual { cpu_pct: u8, gpu_pct: u8 },
     SetCurve,
+    StartCalibration,
+    CancelCalibration,
+    ResetThermalLearning,
 }
 
 struct CommandSlot {
@@ -39,6 +43,7 @@ pub struct SharedState {
     pub snapshot: TelemetrySnapshot,
     pub history: TelemetryRingBuffer,
     pub logs: VecDeque<String>,
+    pub smart_profile: SmartProfile,
 }
 
 impl SharedState {
@@ -68,10 +73,14 @@ impl HardwareWorker {
         init_snap.mock_mode = mock_mode;
         init_snap.is_system = is_system_account();
 
+        let profile_path = SmartProfile::default_path();
+        let initial_profile = SmartProfile::load_or_default(&profile_path);
+
         let shared = Arc::new(Mutex::new(SharedState {
             snapshot: init_snap,
             history: TelemetryRingBuffer::new(history_cap),
             logs: VecDeque::with_capacity(200),
+            smart_profile: initial_profile,
         }));
 
         let slot = Arc::new((
@@ -128,6 +137,30 @@ impl HardwareWorker {
         if let Ok(mut guard) = lock.lock() {
             guard.cmd = PendingCmd::SetCurve;
             guard.force_curve_write = true;
+            cvar.notify_one();
+        }
+    }
+
+    pub fn post_start_calibration(&self) {
+        let (lock, cvar) = &*self.slot;
+        if let Ok(mut guard) = lock.lock() {
+            guard.cmd = PendingCmd::StartCalibration;
+            cvar.notify_one();
+        }
+    }
+
+    pub fn post_cancel_calibration(&self) {
+        let (lock, cvar) = &*self.slot;
+        if let Ok(mut guard) = lock.lock() {
+            guard.cmd = PendingCmd::CancelCalibration;
+            cvar.notify_one();
+        }
+    }
+
+    pub fn post_reset_thermal_learning(&self) {
+        let (lock, cvar) = &*self.slot;
+        if let Ok(mut guard) = lock.lock() {
+            guard.cmd = PendingCmd::ResetThermalLearning;
             cvar.notify_one();
         }
     }
@@ -248,6 +281,20 @@ fn run_loop(
     let mut manual_cpu = cfg.hardware.manual_cpu_pct;
     let mut manual_gpu = cfg.hardware.manual_gpu_pct;
 
+    let mut cpu_load_sampler = CpuLoadSampler::new();
+    let profile_path = SmartProfile::default_path();
+    let mut smart_profile = shared.lock().unwrap().smart_profile.clone();
+    let mut samples_since_save = 0u32;
+
+    // Phase 1 active fan calibration state
+    const SWEEP_STEPS: [u8; 11] = [0, 15, 25, 35, 45, 55, 65, 75, 85, 95, 100];
+    let mut calib_active = false;
+    let mut calib_idx: usize = 0;
+    let mut calib_step_started = Instant::now();
+    let mut calib_samples: Vec<(u8, u32, u32)> = Vec::new();
+    let mut calib_prev_mode = ControlMode::FirmwarePreset;
+    let calib_settle = Duration::from_millis(if mock_mode { 550 } else { 2400 });
+
     loop {
         // 1. Drain pending commands & config updates
         let (cmd, new_cfg, mut force_curve, stop, notify_hwnd) = {
@@ -346,6 +393,61 @@ fn run_loop(
                     last_error = Some("WinIO 未就绪，无法启用温控曲线".into());
                 }
             }
+            PendingCmd::StartCalibration => {
+                if winio_ready {
+                    calib_active = true;
+                    calib_idx = 0;
+                    calib_samples.clear();
+                    calib_prev_mode = active_mode;
+                    calib_step_started = Instant::now();
+                    let p0 = SWEEP_STEPS[0];
+                    if let Some(m) = mock.as_mut() {
+                        m.set_manual(p0, p0);
+                    } else if let Some(w) = winio.as_mut() {
+                        w.set_manual_percent(cfg.hardware.cpu_fan_index, cfg.hardware.gpu_fan_index, p0, p0);
+                    }
+                    if let Ok(mut st) = shared.lock() {
+                        st.push_log("开始风扇硬件扫频标定 (0% -> 100%)");
+                    }
+                } else {
+                    last_error = Some("WinIO 未就绪，无法执行风扇标定".into());
+                }
+            }
+            PendingCmd::CancelCalibration => {
+                if calib_active {
+                    calib_active = false;
+                    active_mode = calib_prev_mode;
+                    if active_mode == ControlMode::FirmwarePreset {
+                        if let Some(m) = mock.as_mut() {
+                            m.set_preset(active_preset);
+                        } else if let Some(w) = winio.as_mut() {
+                            w.set_auto();
+                        }
+                    } else if active_mode == ControlMode::ManualPwm {
+                        if let Some(m) = mock.as_mut() {
+                            m.set_manual(manual_cpu, manual_gpu);
+                        } else if let Some(w) = winio.as_mut() {
+                            w.set_manual_percent(
+                                cfg.hardware.cpu_fan_index,
+                                cfg.hardware.gpu_fan_index,
+                                manual_cpu,
+                                manual_gpu,
+                            );
+                        }
+                    }
+                    if let Ok(mut st) = shared.lock() {
+                        st.push_log("已中止风扇硬件标定并恢复原模式");
+                    }
+                }
+            }
+            PendingCmd::ResetThermalLearning => {
+                smart_profile.thermal = Default::default();
+                let _ = smart_profile.save(&profile_path);
+                if let Ok(mut st) = shared.lock() {
+                    st.smart_profile = smart_profile.clone();
+                    st.push_log("已重置日常热学学习画像");
+                }
+            }
         }
 
         // 2. Poll sensors
@@ -380,6 +482,103 @@ fn run_loop(
             (cr, gr, ct, gt)
         };
 
+        // 2b. Phase 1 Active Calibration step progression (with thermal safety guard)
+        let mut calib_progress = 0.0_f32;
+        let mut calib_step_pwm = 0u8;
+        if calib_active {
+            let overheated = cpu_temp.is_some_and(|t| t >= cfg.safety.failsafe_temp_c.min(94))
+                || gpu_temp.is_some_and(|t| t >= 90);
+            if overheated {
+                calib_active = false;
+                active_mode = calib_prev_mode;
+                if let Some(m) = mock.as_mut() {
+                    m.set_manual(100, 100);
+                } else if let Some(w) = winio.as_mut() {
+                    w.set_auto();
+                }
+                last_error = Some("温度过高，已自动安全中止标定".into());
+                if let Ok(mut st) = shared.lock() {
+                    st.push_log("安全熔断: 标定期间温度过高，已中止并恢复风扇控制");
+                }
+            } else {
+                calib_step_pwm = SWEEP_STEPS[calib_idx];
+                calib_progress = (calib_idx as f32) / (SWEEP_STEPS.len() as f32);
+                if calib_step_started.elapsed() >= calib_settle {
+                    let cr = cpu_rpm.unwrap_or(0);
+                    let gr = gpu_rpm.unwrap_or(0);
+                    calib_samples.push((calib_step_pwm, cr, gr));
+                    calib_idx += 1;
+                    if calib_idx >= SWEEP_STEPS.len() {
+                        calib_active = false;
+                        calib_progress = 1.0;
+                        smart_profile.hardware = FanHardwareProfile::from_sweep(calib_samples.clone());
+                        let _ = smart_profile.save(&profile_path);
+                        // Restore previous mode cleanly
+                        active_mode = calib_prev_mode;
+                        if active_mode == ControlMode::FirmwarePreset {
+                            if let Some(m) = mock.as_mut() {
+                                m.set_preset(active_preset);
+                            } else if let Some(w) = winio.as_mut() {
+                                w.set_auto();
+                            }
+                        } else if active_mode == ControlMode::ManualPwm {
+                            if let Some(m) = mock.as_mut() {
+                                m.set_manual(manual_cpu, manual_gpu);
+                            } else if let Some(w) = winio.as_mut() {
+                                w.set_manual_percent(
+                                    cfg.hardware.cpu_fan_index,
+                                    cfg.hardware.gpu_fan_index,
+                                    manual_cpu,
+                                    manual_gpu,
+                                );
+                            }
+                        } else {
+                            force_curve = true;
+                        }
+                        if let Ok(mut st) = shared.lock() {
+                            st.smart_profile = smart_profile.clone();
+                            st.push_log(format!(
+                                "风扇标定完成: 起转 {}%/{}% | 峰值 {}/{} RPM | 效率拐点 {}%",
+                                smart_profile.hardware.cpu_spinup_pwm,
+                                smart_profile.hardware.gpu_spinup_pwm,
+                                smart_profile.hardware.cpu_max_rpm,
+                                smart_profile.hardware.gpu_max_rpm,
+                                smart_profile.hardware.efficiency_knee_pwm
+                            ));
+                        }
+                    } else {
+                        let next_p = SWEEP_STEPS[calib_idx];
+                        calib_step_pwm = next_p;
+                        calib_step_started = Instant::now();
+                        if let Some(m) = mock.as_mut() {
+                            m.set_manual(next_p, next_p);
+                        } else if let Some(w) = winio.as_mut() {
+                            w.set_manual_percent(
+                                cfg.hardware.cpu_fan_index,
+                                cfg.hardware.gpu_fan_index,
+                                next_p,
+                                next_p,
+                            );
+                        }
+                    }
+                }
+            }
+        } else {
+            // Phase 2 Passive Online Thermal Learning
+            let cpu_load = cpu_load_sampler.sample_pct();
+            let gpu_pwr = if mock_mode {
+                gpu_temp.map(|t| (t as f32 - 35.0).max(5.0) * 1.4)
+            } else {
+                nvml.as_ref().and_then(|n| n.read_gpu_power_w())
+            };
+            smart_profile.thermal.observe(cpu_temp, gpu_temp, cpu_load, gpu_pwr);
+            samples_since_save += 1;
+            if samples_since_save >= 120 {
+                samples_since_save = 0;
+                let _ = smart_profile.save(&profile_path);
+            }
+        }
+
         // 3. Evaluate fan curve if active (Scheme 1: Linked vs Scheme 2: Independent CPU/GPU)
         let mut curve_pwm: Option<u8> = None;
         let mut curve_smooth: Option<f64> = None;
@@ -387,7 +586,7 @@ fn run_loop(
         let mut curve_gpu_smooth: Option<f64> = None;
         let mut failsafe_active = false;
 
-        if active_mode == ControlMode::FanCurve && winio_ready {
+        if !calib_active && active_mode == ControlMode::FanCurve && winio_ready {
             if cfg.curve.separate_cpu_gpu {
                 let cpu_write = cpu_temp.and_then(|t| cpu_curve_engine.step(t as f64, force_curve));
                 let gpu_write = gpu_temp.and_then(|t| gpu_curve_engine.step(t as f64, force_curve));
@@ -488,8 +687,12 @@ fn run_loop(
                 curve_gpu_output_pwm: curve_gpu_pwm,
                 curve_gpu_smooth_temp: curve_gpu_smooth,
                 failsafe_active,
+                calibrating: calib_active,
+                calib_progress,
+                calib_step_pwm,
                 last_error,
             };
+            st.smart_profile = smart_profile.clone();
             st.history.push(HistoryPoint {
                 t_sec,
                 cpu_temp: cpu_temp.map(|v| v as f64),

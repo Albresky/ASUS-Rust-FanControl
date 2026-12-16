@@ -11,6 +11,7 @@ type FnNvmlShutdown = unsafe extern "C" fn() -> i32;
 type FnGetHandleByIndex = unsafe extern "C" fn(u32, *mut *mut c_void) -> i32;
 type FnGetTemp = unsafe extern "C" fn(*mut c_void, u32, *mut u32) -> i32;
 type FnGetName = unsafe extern "C" fn(*mut c_void, *mut u8, u32) -> i32;
+type FnGetPower = unsafe extern "C" fn(*mut c_void, *mut u32) -> i32;
 
 pub struct NvmlClient {
     hmod: HMODULE,
@@ -18,6 +19,7 @@ pub struct NvmlClient {
     shutdown: Option<FnNvmlShutdown>,
     get_temp: Option<FnGetTemp>,
     get_name: Option<FnGetName>,
+    get_power: Option<FnGetPower>,
     ready: bool,
 }
 
@@ -37,6 +39,7 @@ impl NvmlClient {
             shutdown: None,
             get_temp: None,
             get_name: None,
+            get_power: None,
             ready: false,
         };
 
@@ -68,6 +71,7 @@ impl NvmlClient {
                 load_sym(client.hmod, "nvmlDeviceGetHandleByIndex_v2");
             client.get_temp = load_sym(client.hmod, "nvmlDeviceGetTemperature");
             client.get_name = load_sym(client.hmod, "nvmlDeviceGetName");
+            client.get_power = load_sym(client.hmod, "nvmlDeviceGetPowerUsage");
 
             if let (Some(init_fn), Some(get_dev_fn), Some(_)) = (init, get_dev, client.get_temp) {
                 if init_fn() == 0 {
@@ -95,6 +99,21 @@ impl NvmlClient {
         let rc = unsafe { get_temp(self.device, 0, &mut temp) };
         if rc == 0 && (1..130).contains(&temp) {
             Some(temp as u8)
+        } else {
+            None
+        }
+    }
+
+    /// Returns GPU board power draw in Watts (NVML returns milliwatts).
+    pub fn read_gpu_power_w(&self) -> Option<f32> {
+        if !self.ready {
+            return None;
+        }
+        let get_power = self.get_power?;
+        let mut mw: u32 = 0;
+        let rc = unsafe { get_power(self.device, &mut mw) };
+        if rc == 0 && mw > 0 && mw < 500_000 {
+            Some(mw as f32 / 1000.0)
         } else {
             None
         }

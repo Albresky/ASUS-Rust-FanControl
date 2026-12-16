@@ -26,6 +26,9 @@ pub struct TelemetrySnapshot {
     pub curve_gpu_output_pwm: Option<u8>,
     pub curve_gpu_smooth_temp: Option<f64>,
     pub failsafe_active: bool,
+    pub calibrating: bool,
+    pub calib_progress: f32,
+    pub calib_step_pwm: u8,
     pub last_error: Option<String>,
 }
 
@@ -53,6 +56,9 @@ impl Default for TelemetrySnapshot {
             curve_gpu_output_pwm: None,
             curve_gpu_smooth_temp: None,
             failsafe_active: false,
+            calibrating: false,
+            calib_progress: 0.0,
+            calib_step_pwm: 0,
             last_error: None,
         }
     }

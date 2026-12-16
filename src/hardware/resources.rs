@@ -6,7 +6,7 @@ use std::path::PathBuf;
 use std::process::Command;
 
 use windows_sys::Win32::Foundation::{
-    CloseHandle, FreeLibrary, GetLastError, ERROR_ALREADY_EXISTS, HANDLE, HWND,
+    CloseHandle, FreeLibrary, GetLastError, ERROR_ALREADY_EXISTS, FILETIME, HANDLE, HWND,
 };
 use windows_sys::Win32::Globalization::{MultiByteToWideChar, CP_ACP};
 use windows_sys::Win32::Security::{
@@ -21,7 +21,7 @@ use windows_sys::Win32::System::Registry::{
     RegGetValueW, HKEY_LOCAL_MACHINE, RRF_RT_REG_SZ,
 };
 use windows_sys::Win32::System::Threading::{
-    CreateMutexW, GetCurrentProcess, OpenProcessToken, CREATE_NO_WINDOW,
+    CreateMutexW, GetCurrentProcess, GetSystemTimes, OpenProcessToken, CREATE_NO_WINDOW,
 };
 
 static EMBEDDED_ASUS_WINIO: &[u8] = include_bytes!("../../3rdparty/asus/AsusWinIO64.dll");
@@ -536,4 +536,58 @@ pub fn clean_gpu_name(raw: &str) -> String {
         .replace("NVIDIA ", "")
         .trim()
         .to_string()
+}
+
+/// Lightweight stateful CPU utilization sampler using Win32 GetSystemTimes.
+pub struct CpuLoadSampler {
+    prev_idle: u64,
+    prev_total: u64,
+    initialized: bool,
+}
+
+impl CpuLoadSampler {
+    pub fn new() -> Self {
+        Self {
+            prev_idle: 0,
+            prev_total: 0,
+            initialized: false,
+        }
+    }
+
+    pub fn sample_pct(&mut self) -> Option<f32> {
+        let mut idle = FILETIME {
+            dwLowDateTime: 0,
+            dwHighDateTime: 0,
+        };
+        let mut kernel = FILETIME {
+            dwLowDateTime: 0,
+            dwHighDateTime: 0,
+        };
+        let mut user = FILETIME {
+            dwLowDateTime: 0,
+            dwHighDateTime: 0,
+        };
+        let ok = unsafe { GetSystemTimes(&mut idle, &mut kernel, &mut user) };
+        if ok == 0 {
+            return None;
+        }
+        let to_u64 = |ft: FILETIME| ((ft.dwHighDateTime as u64) << 32) | (ft.dwLowDateTime as u64);
+        let i = to_u64(idle);
+        let total = to_u64(kernel).saturating_add(to_u64(user));
+        if !self.initialized {
+            self.prev_idle = i;
+            self.prev_total = total;
+            self.initialized = true;
+            return None;
+        }
+        let di = i.saturating_sub(self.prev_idle);
+        let dt = total.saturating_sub(self.prev_total);
+        self.prev_idle = i;
+        self.prev_total = total;
+        if dt == 0 {
+            return None;
+        }
+        let busy = dt.saturating_sub(di) as f64 / dt as f64 * 100.0;
+        Some(busy.clamp(0.0, 100.0) as f32)
+    }
 }
