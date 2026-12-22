@@ -1,0 +1,145 @@
+elapsed_s,scenario,active_node,prev_node,blend_alpha,transition_count,cpu_temp,gpu_temp,cpu_rpm,gpu_rpm,cpu_pwm,gpu_pwm,cpu_load_pct,gpu_power_w,cpu_t_fast,cpu_t_slow,cpu_dt_per_s,cpu_burst_s,cpu_saturated,reason
+9.53,S1_CPU_Burst,BurstAbsorb,IdleSilent,1.00,1,76,51,3816,3796,35,28,2.2,14.2,76.00,76.00,0.00,0.00,false,burst CPU=76°C dT=+0.0/s hold=0.0s
+10.10,S1_CPU_Burst,IdleSilent,BurstAbsorb,0.13,2,60,51,2409,2200,38,26,10.2,14.3,60.00,60.00,0.00,0.00,false,idle CPU=60°C GPU=51°C
+10.33,S1_CPU_Burst,BurstAbsorb,IdleSilent,0.00,3,92,52,2542,2116,36,24,96.5,15.4,73.44,62.40,13.44,1.00,false,burst CPU=92°C dT=+13.4/s hold=1.0s
+10.87,S1_CPU_Burst,BurstAbsorb,IdleSilent,0.25,3,92,52,2542,2116,36,22,96.5,15.4,73.44,62.40,13.44,1.00,false,burst CPU=92°C dT=+13.4/s hold=1.0s
+11.88,S1_CPU_Burst,BurstAbsorb,IdleSilent,0.50,3,95,53,2767,1894,40,22,98.6,23.5,82.50,64.84,12.17,1.74,false,burst CPU=92°C dT=+13.4/s hold=1.0s
+12.32,S1_CPU_Burst,BurstAbsorb,IdleSilent,0.88,3,95,54,2789,1667,45,24,100.0,23.6,87.75,67.11,7.42,2.45,false,burst CPU=92°C dT=+13.4/s hold=1.0s
+13.26,S1_CPU_Burst,BurstAbsorb,IdleSilent,1.00,3,95,54,2789,1667,50,24,100.0,23.6,87.75,67.11,7.42,2.45,false,burst CPU=92°C dT=+13.4/s hold=1.0s
+13.52,S1_CPU_Burst,BurstAbsorb,IdleSilent,1.00,3,62,55,3189,1665,48,24,22.2,23.7,76.93,66.72,-12.30,3.33,false,burst CPU=92°C dT=+13.4/s hold=1.0s
+14.39,S1_CPU_Burst,BurstAbsorb,IdleSilent,1.00,3,62,55,3189,1665,48,24,22.2,23.7,76.93,66.72,-12.30,3.33,false,burst CPU=92°C dT=+13.4/s hold=1.0s
+14.84,S1_CPU_Burst,CooldownDecay,BurstAbsorb,0.13,4,58,54,3489,1733,46,24,2.8,20.6,68.98,66.07,-7.95,1.53,false,cooldown slow=66/52°C
+16.11,S1_CPU_Burst,CooldownDecay,BurstAbsorb,0.38,4,58,54,3489,1733,46,26,2.8,20.6,68.98,66.07,-7.95,1.53,false,cooldown slow=66/52°C
+16.52,S1_CPU_Burst,BurstAbsorb,CooldownDecay,0.13,5,77,54,3401,1738,46,28,9.6,15.1,72.35,66.89,3.37,2.53,false,burst CPU=77°C dT=+3.4/s hold=2.5s
+17.59,S1_CPU_Burst,BurstAbsorb,CooldownDecay,0.38,5,77,54,3401,1738,46,28,9.6,15.1,72.35,66.89,3.37,2.53,false,burst CPU=77°C dT=+3.4/s hold=2.5s
+18.52,S1_CPU_Burst,CpuSustained,BurstAbsorb,0.13,6,94,54,3379,1965,54,28,88.4,14.2,81.44,68.92,9.09,3.53,false,cpu_sust burst=3.5s load=88% sat=false
+18.77,S1_CPU_Burst,CpuSustained,BurstAbsorb,0.50,6,95,55,3379,2028,62,33,100.0,14.6,87.14,70.88,5.69,4.53,false,cpu_sust burst=3.5s load=88% sat=false
+19.40,S1_CPU_Burst,CpuSustained,BurstAbsorb,0.75,6,95,55,3379,2028,70,37,100.0,14.6,87.14,70.88,5.69,4.53,false,cpu_sust burst=3.5s load=88% sat=false
+20.37,S1_CPU_Burst,CpuSustained,BurstAbsorb,1.00,6,95,55,3920,2189,78,42,69.3,15.3,90.44,72.69,3.32,5.53,false,cpu_sust burst=3.5s load=88% sat=false
+21.21,S1_CPU_Burst,CpuSustained,BurstAbsorb,1.00,6,87,55,4436,2507,86,40,15.4,16.3,88.99,73.76,-1.50,6.49,false,cpu_sust burst=3.5s load=88% sat=false
+21.72,S1_CPU_Burst,CpuSustained,BurstAbsorb,1.00,6,87,55,4813,2803,86,40,14.2,14.2,88.16,74.75,-1.02,7.31,false,cpu_sust burst=3.5s load=88% sat=false
+22.08,S1_CPU_Burst,CpuSustained,BurstAbsorb,1.00,6,87,55,4813,2803,86,40,14.2,14.2,88.16,74.75,-1.02,7.31,false,cpu_sust burst=3.5s load=88% sat=false
+23.12,S1_CPU_Burst,CpuSustained,BurstAbsorb,1.00,6,87,55,4813,2803,86,40,14.2,14.2,88.16,74.75,-1.02,7.31,false,cpu_sust burst=3.5s load=88% sat=false
+23.51,S1_CPU_Burst,CpuSustained,BurstAbsorb,1.00,6,87,55,5233,2833,86,40,12.4,15.1,87.67,75.67,-0.54,8.22,false,cpu_sust burst=3.5s load=88% sat=false
+24.63,S1_CPU_Burst,CpuSustained,BurstAbsorb,1.00,6,87,55,5233,2833,86,40,12.4,15.1,87.67,75.67,-0.54,8.22,false,cpu_sust burst=3.5s load=88% sat=false
+25.05,S1_CPU_Burst,CpuSustained,BurstAbsorb,1.00,6,95,55,5259,2826,91,42,92.8,15.2,90.75,77.12,3.08,9.22,false,cpu_sust burst=3.5s load=88% sat=false
+26.09,S1_CPU_Burst,CpuSustained,BurstAbsorb,1.00,6,95,55,5259,2826,91,42,92.8,15.2,90.75,77.12,3.08,9.22,false,cpu_sust burst=3.5s load=88% sat=false
+26.59,S1_CPU_Burst,CpuSustained,BurstAbsorb,1.00,6,95,55,5377,2894,91,42,97.6,14.8,92.53,78.46,1.79,10.22,false,cpu_sust burst=3.5s load=88% sat=false
+27.37,S1_CPU_Burst,CpuSustained,BurstAbsorb,1.00,6,95,55,5377,2894,91,42,97.6,14.8,92.53,78.46,1.79,10.22,false,cpu_sust burst=3.5s load=88% sat=false
+27.63,S1_CPU_Burst,CpuSustained,BurstAbsorb,1.00,6,75,55,5445,2917,88,39,19.0,15.1,85.17,78.20,-7.36,11.22,false,cpu_sust burst=3.5s load=88% sat=false
+28.75,S1_CPU_Burst,CpuSustained,BurstAbsorb,1.00,6,75,55,5445,2917,85,39,19.0,15.1,85.17,78.20,-7.36,11.22,false,cpu_sust burst=3.5s load=88% sat=false
+29.15,S1_CPU_Burst,CpuSustained,BurstAbsorb,1.00,6,92,55,5390,3067,89,41,4.3,15.2,88.04,79.24,2.87,12.22,false,cpu_sust burst=3.5s load=88% sat=false
+30.10,S1_CPU_Burst,CpuSustained,BurstAbsorb,1.00,6,92,55,5390,3067,89,41,4.3,15.2,88.04,79.24,2.87,12.22,false,cpu_sust burst=3.5s load=88% sat=false
+30.35,S1_CPU_Burst,CooldownDecay,CpuSustained,0.00,7,62,55,5363,2859,87,39,4.4,14.8,77.10,77.94,-10.94,10.42,false,cooldown slow=78/54°C
+31.17,S1_CPU_Burst,CooldownDecay,CpuSustained,0.25,7,62,55,5363,2859,85,37,4.4,14.8,77.10,77.94,-10.94,10.42,false,cooldown slow=78/54°C
+32.09,S1_CPU_Burst,CooldownDecay,CpuSustained,0.50,7,88,55,5350,3067,83,35,98.3,15.3,81.68,78.70,4.58,11.42,false,cooldown slow=78/54°C
+32.34,S1_CPU_Burst,CpuSustained,CooldownDecay,0.25,8,95,55,5259,2655,80,33,100.0,14.3,87.27,79.92,5.67,12.40,false,cpu_sust burst=11.4s load=98% sat=false
+32.96,S1_CPU_Burst,CpuSustained,CooldownDecay,0.50,8,95,55,5259,2655,77,36,100.0,14.3,87.27,79.92,5.67,12.40,false,cpu_sust burst=11.4s load=98% sat=false
+52.89,S2_CPU_Sustained,CooldownDecay,CpuSustained,0.13,9,63,53,2417,2209,34,28,8.4,14.7,63.00,63.00,0.00,0.00,false,cooldown slow=63/53°C
+53.91,S2_CPU_Sustained,CooldownDecay,CpuSustained,0.38,9,63,53,2417,2207,38,28,97.4,14.9,63.00,63.00,0.00,1.00,false,cooldown slow=63/53°C
+54.29,S2_CPU_Sustained,BurstAbsorb,CooldownDecay,0.00,10,95,53,2524,2113,43,28,100.0,14.4,76.44,65.40,35.22,1.38,false,burst CPU=95°C dT=+35.2/s hold=1.4s
+55.13,S2_CPU_Sustained,BurstAbsorb,CooldownDecay,0.25,10,95,53,2524,2113,45,28,100.0,14.4,76.44,65.40,35.22,1.38,false,burst CPU=95°C dT=+35.2/s hold=1.4s
+55.73,S2_CPU_Sustained,BurstAbsorb,CooldownDecay,0.63,10,95,54,3067,2036,49,28,99.6,14.7,84.24,67.62,10.22,2.14,false,burst CPU=95°C dT=+35.2/s hold=1.4s
+56.65,S2_CPU_Sustained,BurstAbsorb,CooldownDecay,0.88,10,95,55,3272,2034,52,26,100.0,15.4,88.76,69.67,4.52,3.14,false,burst CPU=95°C dT=+35.2/s hold=1.4s
+57.49,S2_CPU_Sustained,CpuSustained,BurstAbsorb,0.13,11,95,55,3450,2032,59,26,99.0,15.2,91.38,71.57,4.41,3.74,false,cpu_sust burst=3.7s load=99% sat=false
+58.10,S2_CPU_Sustained,CpuSustained,BurstAbsorb,0.50,11,95,55,3673,1928,67,34,96.0,14.7,92.90,73.33,2.00,4.50,false,cpu_sust burst=3.7s load=99% sat=false
+58.34,S2_CPU_Sustained,CpuSustained,BurstAbsorb,0.75,11,95,56,3899,1884,75,38,95.7,15.0,93.78,74.96,0.88,5.50,false,cpu_sust burst=3.7s load=99% sat=false
+59.22,S2_CPU_Sustained,CpuSustained,BurstAbsorb,1.00,11,95,56,3899,1884,83,42,95.7,15.0,93.78,74.96,0.88,5.50,false,cpu_sust burst=3.7s load=99% sat=false
+60.18,S2_CPU_Sustained,CpuSustained,BurstAbsorb,1.00,11,95,56,4539,2409,91,42,98.9,15.5,94.29,76.46,0.86,6.10,false,cpu_sust burst=3.7s load=99% sat=false
+60.82,S2_CPU_Sustained,CpuSustained,BurstAbsorb,1.00,11,95,56,5085,2855,91,42,99.7,14.8,94.59,77.85,0.31,7.05,false,cpu_sust burst=3.7s load=99% sat=false
+61.54,S2_CPU_Sustained,CpuSustained,BurstAbsorb,1.00,11,95,56,5324,2909,91,42,96.9,14.9,94.76,79.14,0.17,8.05,false,cpu_sust burst=3.7s load=99% sat=false
+61.88,S2_CPU_Sustained,CpuSustained,BurstAbsorb,1.00,11,95,56,5445,2917,88,40,97.0,15.3,94.86,80.33,0.15,8.72,true,cpu_sust burst=3.7s load=99% sat=false
+62.86,S2_CPU_Sustained,CpuSustained,BurstAbsorb,1.00,11,95,56,5445,2917,88,40,97.0,15.3,94.86,80.33,0.15,8.72,true,cpu_sust burst=3.7s load=99% sat=false
+63.20,S2_CPU_Sustained,CpuSustained,BurstAbsorb,1.00,11,95,56,5377,2855,88,40,96.7,14.8,94.92,81.43,0.09,9.38,true,cpu_sust burst=3.7s load=99% sat=false
+63.83,S2_CPU_Sustained,CpuSustained,BurstAbsorb,1.00,11,95,56,5377,2855,88,40,96.7,14.8,94.92,81.43,0.09,9.38,true,cpu_sust burst=3.7s load=99% sat=false
+64.62,S2_CPU_Sustained,CpuSustained,BurstAbsorb,1.00,11,95,57,5324,2837,88,40,100.0,15.2,94.95,82.44,0.03,10.38,true,cpu_sust burst=3.7s load=99% sat=false
+65.70,S2_CPU_Sustained,CpuSustained,BurstAbsorb,1.00,11,95,57,5350,2826,88,40,98.1,15.6,94.97,83.39,0.02,11.38,true,cpu_sust burst=3.7s load=99% sat=false
+66.34,S2_CPU_Sustained,CpuSustained,BurstAbsorb,1.00,11,95,57,5337,2833,88,40,96.2,14.9,94.98,84.26,0.02,11.99,true,cpu_sust burst=3.7s load=99% sat=false
+66.60,S2_CPU_Sustained,CpuSustained,BurstAbsorb,1.00,11,95,57,5337,2833,88,40,95.4,15.0,94.99,85.06,0.01,12.99,true,cpu_sust burst=3.7s load=99% sat=false
+67.40,S2_CPU_Sustained,CpuSustained,BurstAbsorb,1.00,11,95,57,5337,2833,88,40,95.4,15.0,94.99,85.06,0.01,12.99,true,cpu_sust burst=3.7s load=99% sat=false
+67.81,S2_CPU_Sustained,CpuSustained,BurstAbsorb,1.00,11,95,57,5337,2833,88,40,99.5,15.5,94.99,85.81,0.01,13.73,true,cpu_sust burst=3.7s load=99% sat=false
+68.64,S2_CPU_Sustained,CpuSustained,BurstAbsorb,1.00,11,95,57,5337,2833,88,40,99.5,15.5,94.99,85.81,0.01,13.73,true,cpu_sust burst=3.7s load=99% sat=false
+68.90,S2_CPU_Sustained,CpuSustained,BurstAbsorb,1.00,11,95,57,5363,2833,88,40,98.6,14.9,95.00,86.50,0.00,14.63,true,cpu_sust burst=3.7s load=99% sat=false
+69.52,S2_CPU_Sustained,CpuSustained,BurstAbsorb,1.00,11,95,57,5363,2833,88,40,98.6,14.9,95.00,86.50,0.00,14.63,true,cpu_sust burst=3.7s load=99% sat=false
+70.35,S2_CPU_Sustained,CpuSustained,BurstAbsorb,1.00,11,95,57,5337,2837,88,40,95.9,15.3,95.00,87.13,0.00,15.63,true,cpu_sust burst=3.7s load=99% sat=false
+71.37,S2_CPU_Sustained,CpuSustained,BurstAbsorb,1.00,11,95,57,5324,2833,88,40,95.5,15.6,95.00,87.72,0.00,16.57,true,cpu_sust burst=3.7s load=99% sat=false
+71.99,S2_CPU_Sustained,CpuSustained,BurstAbsorb,1.00,11,95,57,5350,2829,88,40,98.6,14.9,95.00,88.27,0.00,17.21,true,cpu_sust burst=3.7s load=99% sat=false
+72.60,S2_CPU_Sustained,CpuSustained,BurstAbsorb,1.00,11,95,57,5337,2833,88,40,100.0,15.1,95.00,88.78,0.00,18.21,true,cpu_sust burst=3.7s load=99% sat=false
+73.67,S2_CPU_Sustained,CpuSustained,BurstAbsorb,1.00,11,95,57,5350,2833,88,40,98.6,15.6,95.00,89.24,0.00,18.89,true,cpu_sust burst=3.7s load=99% sat=false
+74.05,S2_CPU_Sustained,CpuSustained,BurstAbsorb,1.00,11,95,57,5350,2826,88,40,96.6,15.3,95.00,89.67,0.00,19.50,true,cpu_sust burst=3.7s load=99% sat=false
+74.66,S2_CPU_Sustained,CpuSustained,BurstAbsorb,1.00,11,95,57,5350,2826,88,40,96.6,15.3,95.00,89.67,0.00,19.50,true,cpu_sust burst=3.7s load=99% sat=false
+75.27,S2_CPU_Sustained,CpuSustained,BurstAbsorb,1.00,11,95,58,5350,2829,88,40,96.4,15.3,95.00,90.07,0.00,20.40,true,cpu_sust burst=3.7s load=99% sat=false
+76.15,S2_CPU_Sustained,CpuSustained,BurstAbsorb,1.00,11,95,58,5350,2829,88,40,100.0,15.6,95.00,90.44,0.00,21.40,true,cpu_sust burst=3.7s load=99% sat=false
+96.51,S3_GPU_Sustained,CpuSustained,BurstAbsorb,1.00,11,95,58,5350,2833,38,38,40.7,14.9,95.00,91.10,0.00,20.66,true,cpu_sust burst=3.7s load=99% sat=false
+97.51,S3_GPU_Sustained,BurstAbsorb,CpuSustained,0.13,12,79,55,2433,2204,43,36,9.8,14.7,79.00,79.00,0.00,0.00,false,burst CPU=79°C dT=+0.0/s hold=0.0s
+97.91,S3_GPU_Sustained,BurstAbsorb,CpuSustained,0.63,12,84,56,2725,2554,48,34,9.4,16.7,81.10,79.38,2.10,0.00,false,burst CPU=79°C dT=+0.0/s hold=0.0s
+98.80,S3_GPU_Sustained,BurstAbsorb,CpuSustained,0.88,12,84,56,2725,2554,53,32,9.4,16.7,81.10,79.38,2.10,0.00,false,burst CPU=79°C dT=+0.0/s hold=0.0s
+99.19,S3_GPU_Sustained,GpuDominant,BurstAbsorb,0.00,13,87,65,3369,2521,61,29,9.5,95.0,83.58,79.95,2.65,0.00,false,gpu_dom GPU=95W/65°C
+100.35,S3_GPU_Sustained,GpuDominant,BurstAbsorb,0.25,13,87,65,3369,2521,64,32,9.5,95.0,83.58,79.95,2.65,0.00,false,gpu_dom GPU=95W/65°C
+100.82,S3_GPU_Sustained,GpuDominant,BurstAbsorb,0.75,13,93,66,4007,2204,71,40,17.7,95.1,87.54,80.93,3.96,1.00,false,gpu_dom GPU=95W/65°C
+101.70,S3_GPU_Sustained,GpuDominant,BurstAbsorb,1.00,13,93,66,4007,2204,73,48,17.7,95.1,87.54,80.93,3.96,1.00,false,gpu_dom GPU=95W/65°C
+102.06,S3_GPU_Sustained,GpuDominant,BurstAbsorb,1.00,13,80,67,4510,2607,70,56,9.4,94.6,84.37,80.86,-3.16,0.00,false,gpu_dom GPU=95W/65°C
+103.28,S3_GPU_Sustained,GpuDominant,BurstAbsorb,1.00,13,80,67,4510,2607,70,56,9.4,94.6,84.37,80.86,-3.16,0.00,false,gpu_dom GPU=95W/65°C
+103.67,S3_GPU_Sustained,GpuDominant,BurstAbsorb,1.00,13,83,69,4647,3636,70,60,14.7,95.0,83.79,81.02,-0.58,0.00,false,gpu_dom GPU=95W/65°C
+104.56,S3_GPU_Sustained,GpuDominant,BurstAbsorb,1.00,13,83,69,4647,3636,70,60,14.7,95.0,83.79,81.02,-0.58,0.00,false,gpu_dom GPU=95W/65°C
+104.96,S3_GPU_Sustained,GpuDominant,BurstAbsorb,1.00,13,94,70,4863,3899,74,63,13.2,94.7,88.08,81.99,4.29,1.00,false,gpu_dom GPU=95W/65°C
+106.24,S3_GPU_Sustained,GpuDominant,BurstAbsorb,1.00,13,94,70,4863,3899,74,63,13.2,94.7,88.08,81.99,4.29,1.00,false,gpu_dom GPU=95W/65°C
+107.09,S3_GPU_Sustained,GpuDominant,BurstAbsorb,1.00,13,85,70,4749,4083,74,65,9.8,95.0,86.79,82.22,-1.29,2.00,false,gpu_dom GPU=95W/65°C
+107.48,S3_GPU_Sustained,GpuDominant,BurstAbsorb,1.00,13,88,71,4791,4122,74,67,20.1,94.9,87.30,82.65,0.51,3.00,false,gpu_dom GPU=95W/65°C
+108.49,S3_GPU_Sustained,GpuDominant,BurstAbsorb,1.00,13,88,71,4791,4122,74,67,20.1,94.9,87.30,82.65,0.51,3.00,false,gpu_dom GPU=95W/65°C
+108.91,S3_GPU_Sustained,DualHeatpipe,GpuDominant,0.13,14,95,71,4781,4278,79,69,30.4,94.7,90.53,83.58,3.24,4.00,false,dual GPU=95W/71°C CPU_load=30%/95°C
+109.89,S3_GPU_Sustained,DualHeatpipe,GpuDominant,0.38,14,95,71,4781,4278,83,69,30.4,94.7,90.53,83.58,3.24,4.00,false,dual GPU=95W/71°C CPU_load=30%/95°C
+110.22,S3_GPU_Sustained,DualHeatpipe,GpuDominant,0.75,14,95,72,4945,4382,90,71,18.9,95.0,92.41,84.43,1.88,5.00,false,dual GPU=95W/71°C CPU_load=30%/95°C
+111.24,S3_GPU_Sustained,DualHeatpipe,GpuDominant,1.00,14,95,72,4945,4382,93,71,18.9,95.0,92.41,84.43,1.88,5.00,false,dual GPU=95W/71°C CPU_load=30%/95°C
+111.79,S3_GPU_Sustained,DualHeatpipe,GpuDominant,1.00,14,93,73,5337,4464,93,73,20.7,94.8,92.66,85.08,0.25,6.00,false,dual GPU=95W/71°C CPU_load=30%/95°C
+112.15,S3_GPU_Sustained,DualHeatpipe,GpuDominant,1.00,14,93,73,5337,4464,93,73,20.7,94.8,92.66,85.08,0.25,6.00,false,dual GPU=95W/71°C CPU_load=30%/95°C
+113.04,S3_GPU_Sustained,DualHeatpipe,GpuDominant,1.00,14,93,73,5337,4464,93,73,20.7,94.8,92.66,85.08,0.25,6.00,false,dual GPU=95W/71°C CPU_load=30%/95°C
+113.39,S3_GPU_Sustained,DualHeatpipe,GpuDominant,1.00,14,94,73,5528,4558,90,73,17.2,94.6,93.22,85.75,0.56,7.00,true,dual GPU=95W/71°C CPU_load=30%/95°C
+114.53,S3_GPU_Sustained,DualHeatpipe,GpuDominant,1.00,14,94,73,5528,4558,90,73,17.2,94.6,93.22,85.75,0.56,7.00,true,dual GPU=95W/71°C CPU_load=30%/95°C
+114.90,S3_GPU_Sustained,DualHeatpipe,GpuDominant,1.00,14,95,74,5486,4568,90,76,18.1,94.8,93.97,86.44,0.75,8.00,true,dual GPU=95W/71°C CPU_load=30%/95°C
+115.86,S3_GPU_Sustained,DualHeatpipe,GpuDominant,1.00,14,95,74,5486,4568,90,76,18.1,94.8,93.97,86.44,0.75,8.00,true,dual GPU=95W/71°C CPU_load=30%/95°C
+116.25,S3_GPU_Sustained,DualHeatpipe,GpuDominant,1.00,14,94,74,5458,4687,90,76,17.5,94.9,93.98,87.01,0.01,9.00,true,dual GPU=95W/71°C CPU_load=30%/95°C
+117.46,S3_GPU_Sustained,DualHeatpipe,GpuDominant,1.00,14,94,74,5458,4687,90,76,17.5,94.9,93.98,87.01,0.01,9.00,true,dual GPU=95W/71°C CPU_load=30%/95°C
+117.86,S3_GPU_Sustained,DualHeatpipe,GpuDominant,1.00,14,95,74,5458,4728,90,76,8.8,94.9,94.41,87.61,0.43,10.00,true,dual GPU=95W/71°C CPU_load=30%/95°C
+118.73,S3_GPU_Sustained,DualHeatpipe,GpuDominant,1.00,14,95,74,5458,4728,90,76,8.8,94.9,94.41,87.61,0.43,10.00,true,dual GPU=95W/71°C CPU_load=30%/95°C
+119.25,S3_GPU_Sustained,DualHeatpipe,GpuDominant,1.00,14,93,74,5472,4739,90,76,9.8,94.9,93.82,88.01,-0.59,11.00,true,dual GPU=95W/71°C CPU_load=30%/95°C
+119.67,S3_GPU_Sustained,DualHeatpipe,GpuDominant,1.00,14,93,74,5472,4739,90,76,9.8,94.9,93.82,88.01,-0.59,11.00,true,dual GPU=95W/71°C CPU_load=30%/95°C
+139.60,S4_Dual_Combined,DualHeatpipe,GpuDominant,1.00,14,80,71,5458,4728,40,40,15.8,84.3,88.01,87.41,-5.80,9.20,true,dual GPU=95W/71°C CPU_load=30%/95°C
+140.45,S4_Dual_Combined,BurstAbsorb,DualHeatpipe,0.13,15,90,59,2433,2220,45,45,9.0,15.3,90.00,90.00,0.00,0.00,false,burst CPU=90°C dT=+0.0/s hold=0.0s
+140.80,S4_Dual_Combined,BurstAbsorb,DualHeatpipe,0.38,15,95,68,2671,2536,50,48,93.0,94.3,92.10,90.38,2.10,1.00,false,burst CPU=90°C dT=+0.0/s hold=0.0s
+141.58,S4_Dual_Combined,BurstAbsorb,DualHeatpipe,0.63,15,95,68,2671,2536,55,46,93.0,94.3,92.10,90.38,2.10,1.00,false,burst CPU=90°C dT=+0.0/s hold=0.0s
+141.89,S4_Dual_Combined,DualHeatpipe,BurstAbsorb,0.25,16,95,69,3472,3227,65,43,85.0,91.2,93.32,90.72,1.78,1.69,false,dual GPU=94W/68°C CPU_load=93%/95°C
+142.64,S4_Dual_Combined,DualHeatpipe,BurstAbsorb,0.50,16,95,69,3472,3227,75,48,85.0,91.2,93.32,90.72,1.78,1.69,false,dual GPU=94W/68°C CPU_load=93%/95°C
+142.99,S4_Dual_Combined,DualHeatpipe,BurstAbsorb,0.75,16,95,70,3858,3120,85,58,88.5,89.9,94.02,91.04,0.71,2.69,false,dual GPU=94W/68°C CPU_load=93%/95°C
+143.84,S4_Dual_Combined,DualHeatpipe,BurstAbsorb,1.00,16,95,70,3858,3120,94,65,88.5,89.9,94.02,91.04,0.71,2.69,false,dual GPU=94W/68°C CPU_load=93%/95°C
+144.58,S4_Dual_Combined,DualHeatpipe,BurstAbsorb,1.00,16,95,71,5049,3636,94,68,96.5,89.8,94.43,91.34,0.41,3.69,false,dual GPU=94W/68°C CPU_load=93%/95°C
+144.88,S4_Dual_Combined,DualHeatpipe,BurstAbsorb,1.00,16,95,72,5486,4091,91,70,96.2,90.0,94.67,91.61,0.24,4.69,true,dual GPU=94W/68°C CPU_load=93%/95°C
+145.75,S4_Dual_Combined,DualHeatpipe,BurstAbsorb,1.00,16,95,72,5486,4091,91,70,96.2,90.0,94.67,91.61,0.24,4.69,true,dual GPU=94W/68°C CPU_load=93%/95°C
+146.16,S4_Dual_Combined,DualHeatpipe,BurstAbsorb,1.00,16,95,72,5528,4427,91,72,92.8,89.7,94.81,91.87,0.17,5.49,true,dual GPU=94W/68°C CPU_load=93%/95°C
+146.97,S4_Dual_Combined,DualHeatpipe,BurstAbsorb,1.00,16,95,72,5528,4427,91,72,92.8,89.7,94.81,91.87,0.17,5.49,true,dual GPU=94W/68°C CPU_load=93%/95°C
+147.27,S4_Dual_Combined,DualHeatpipe,BurstAbsorb,1.00,16,95,73,5472,4539,91,72,85.9,91.6,94.89,92.10,0.08,6.49,true,dual GPU=94W/68°C CPU_load=93%/95°C
+148.03,S4_Dual_Combined,DualHeatpipe,BurstAbsorb,1.00,16,95,73,5472,4539,91,72,85.9,91.6,94.89,92.10,0.08,6.49,true,dual GPU=94W/68°C CPU_load=93%/95°C
+148.88,S4_Dual_Combined,DualHeatpipe,BurstAbsorb,1.00,16,95,74,5472,4558,91,75,96.5,90.9,94.94,92.32,0.05,7.49,true,dual GPU=94W/68°C CPU_load=93%/95°C
+149.22,S4_Dual_Combined,DualHeatpipe,BurstAbsorb,1.00,16,95,74,5472,4568,91,75,90.3,91.1,94.96,92.52,0.03,8.49,true,dual GPU=94W/68°C CPU_load=93%/95°C
+150.04,S4_Dual_Combined,DualHeatpipe,BurstAbsorb,1.00,16,95,74,5472,4568,91,75,90.3,91.1,94.96,92.52,0.03,8.49,true,dual GPU=94W/68°C CPU_load=93%/95°C
+150.50,S4_Dual_Combined,DualHeatpipe,BurstAbsorb,1.00,16,95,74,5486,4677,91,77,87.1,91.9,94.98,92.71,0.02,9.29,true,dual GPU=94W/68°C CPU_load=93%/95°C
+151.27,S4_Dual_Combined,DualHeatpipe,BurstAbsorb,1.00,16,95,74,5486,4677,91,77,87.1,91.9,94.98,92.71,0.02,9.29,true,dual GPU=94W/68°C CPU_load=93%/95°C
+151.66,S4_Dual_Combined,DualHeatpipe,BurstAbsorb,1.00,16,95,75,5486,4739,91,77,90.2,92.0,94.99,92.88,0.01,10.29,true,dual GPU=94W/68°C CPU_load=93%/95°C
+152.50,S4_Dual_Combined,DualHeatpipe,BurstAbsorb,1.00,16,95,75,5486,4739,91,77,90.2,92.0,94.99,92.88,0.01,10.29,true,dual GPU=94W/68°C CPU_load=93%/95°C
+152.82,S4_Dual_Combined,DualHeatpipe,BurstAbsorb,1.00,16,95,75,5486,4759,91,79,96.6,92.1,94.99,93.04,0.01,11.29,true,dual GPU=94W/68°C CPU_load=93%/95°C
+153.70,S4_Dual_Combined,DualHeatpipe,BurstAbsorb,1.00,16,95,75,5486,4759,91,79,96.6,92.1,94.99,93.04,0.01,11.29,true,dual GPU=94W/68°C CPU_load=93%/95°C
+154.58,S4_Dual_Combined,DualHeatpipe,BurstAbsorb,1.00,16,95,75,5486,4834,91,79,86.8,91.0,95.00,93.19,0.00,12.29,true,dual GPU=94W/68°C CPU_load=93%/95°C
+154.95,S4_Dual_Combined,DualHeatpipe,BurstAbsorb,1.00,16,95,76,5472,4611,91,79,83.7,93.8,95.00,93.32,0.00,13.29,true,dual GPU=94W/68°C CPU_load=93%/95°C
+155.69,S4_Dual_Combined,DualHeatpipe,BurstAbsorb,1.00,16,95,76,5472,4611,91,79,83.7,93.8,95.00,93.32,0.00,13.29,true,dual GPU=94W/68°C CPU_load=93%/95°C
+156.01,S4_Dual_Combined,DualHeatpipe,BurstAbsorb,1.00,16,95,76,5486,4867,91,81,95.2,93.4,95.00,93.45,0.00,14.19,true,dual GPU=94W/68°C CPU_load=93%/95°C
+156.75,S4_Dual_Combined,DualHeatpipe,BurstAbsorb,1.00,16,95,76,5486,4867,91,81,95.2,93.4,95.00,93.45,0.00,14.19,true,dual GPU=94W/68°C CPU_load=93%/95°C
+157.66,S4_Dual_Combined,DualHeatpipe,BurstAbsorb,1.00,16,95,76,5486,4934,91,81,93.8,93.5,95.00,93.56,0.00,15.19,true,dual GPU=94W/68°C CPU_load=93%/95°C
+158.43,S4_Dual_Combined,DualHeatpipe,BurstAbsorb,1.00,16,95,77,5500,4979,91,83,85.0,95.3,95.00,93.67,0.00,16.19,true,dual GPU=94W/68°C CPU_load=93%/95°C
+159.11,S4_Dual_Combined,DualHeatpipe,BurstAbsorb,1.00,16,95,77,5472,4979,91,83,84.9,94.4,95.00,93.77,0.00,17.03,true,dual GPU=94W/68°C CPU_load=93%/95°C
+159.40,S4_Dual_Combined,DualHeatpipe,BurstAbsorb,1.00,16,95,77,5486,5037,91,83,90.4,94.8,95.00,93.86,0.00,17.92,true,dual GPU=94W/68°C CPU_load=93%/95°C
+160.28,S4_Dual_Combined,DualHeatpipe,BurstAbsorb,1.00,16,95,77,5486,5037,91,83,90.4,94.8,95.00,93.86,0.00,17.92,true,dual GPU=94W/68°C CPU_load=93%/95°C
+160.62,S4_Dual_Combined,DualHeatpipe,BurstAbsorb,1.00,16,95,77,5486,5073,91,83,96.7,93.6,95.00,93.95,0.00,18.60,true,dual GPU=94W/68°C CPU_load=93%/95°C
+161.42,S4_Dual_Combined,DualHeatpipe,BurstAbsorb,1.00,16,95,77,5486,5073,91,83,96.7,93.6,95.00,93.95,0.00,18.60,true,dual GPU=94W/68°C CPU_load=93%/95°C
+161.72,S4_Dual_Combined,DualHeatpipe,BurstAbsorb,1.00,16,95,77,5486,5061,91,83,87.7,93.9,95.00,94.03,0.00,19.60,true,dual GPU=94W/68°C CPU_load=93%/95°C
+162.50,S4_Dual_Combined,DualHeatpipe,BurstAbsorb,1.00,16,95,77,5486,5061,91,83,87.7,93.9,95.00,94.03,0.00,19.60,true,dual GPU=94W/68°C CPU_load=93%/95°C
+162.85,S4_Dual_Combined,DualHeatpipe,BurstAbsorb,1.00,16,95,77,5472,5049,91,83,88.8,95.1,95.00,94.10,0.00,20.60,true,dual GPU=94W/68°C CPU_load=93%/95°C

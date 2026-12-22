@@ -1,6 +1,7 @@
 # Rust / Cargo build outputs
 /target/
 /target_rel/
+/experiments/autotuner/target/
 **/*.rs.bk
 *.pdb
 

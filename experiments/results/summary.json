@@ -1,0 +1,647 @@
+[
+  {
+    "round": 0,
+    "name": "R0_Baseline_Linked_v021",
+    "params": {
+      "name": "R0_Baseline_Linked_v021",
+      "linked_baseline": true,
+      "cpu": {
+        "points": [
+          {
+            "temp": 40,
+            "pwm": 0
+          },
+          {
+            "temp": 55,
+            "pwm": 30
+          },
+          {
+            "temp": 70,
+            "pwm": 55
+          },
+          {
+            "temp": 82,
+            "pwm": 80
+          },
+          {
+            "temp": 92,
+            "pwm": 100
+          }
+        ],
+        "alpha_fast": 1.0,
+        "alpha_slow": 1.0,
+        "burst_hold_s": 0.0,
+        "lead_kd": 0.0,
+        "hyst_down_c": 3.0,
+        "step_up": 8,
+        "step_down": 3,
+        "deadband": 2,
+        "fail_safe_c": 96
+      },
+      "gpu": {
+        "points": [
+          {
+            "temp": 40,
+            "pwm": 0
+          },
+          {
+            "temp": 55,
+            "pwm": 30
+          },
+          {
+            "temp": 70,
+            "pwm": 55
+          },
+          {
+            "temp": 82,
+            "pwm": 80
+          },
+          {
+            "temp": 92,
+            "pwm": 100
+          }
+        ],
+        "alpha_fast": 1.0,
+        "alpha_slow": 1.0,
+        "burst_hold_s": 0.0,
+        "lead_kd": 0.0,
+        "hyst_down_c": 3.0,
+        "step_up": 8,
+        "step_down": 3,
+        "deadband": 2,
+        "fail_safe_c": 96
+      },
+      "cross_c2g_temp": 120.0,
+      "cross_c2g_ratio": 0.0,
+      "cross_g2c_temp": 120.0,
+      "cross_g2c_ratio": 0.0
+    },
+    "scenarios": [
+      {
+        "scenario": "S1_CPU_Burst",
+        "samples": 28,
+        "cpu_mean": 83.32142857142857,
+        "cpu_p95": 95.0,
+        "cpu_max": 95,
+        "cpu_std": 13.493526414619744,
+        "cpu_throttle_pct": 53.57142857142857,
+        "gpu_mean": 53.17857142857143,
+        "gpu_p95": 55.0,
+        "gpu_max": 55,
+        "gpu_std": 1.001911438507538,
+        "gpu_power_mean_w": 17.740714243480138,
+        "cpu_rpm_mean": 5094.642857142857,
+        "gpu_rpm_mean": 4949.357142857143,
+        "acoustic_index": 46.82002380564343,
+        "rpm_jitter_per_s": 272.79570176092847,
+        "score": 111.3458828895333
+      },
+      {
+        "scenario": "S2_CPU_Sustained",
+        "samples": 32,
+        "cpu_mean": 93.8125,
+        "cpu_p95": 95.0,
+        "cpu_max": 95,
+        "cpu_std": 6.434465304125899,
+        "cpu_throttle_pct": 96.875,
+        "gpu_mean": 54.65625,
+        "gpu_p95": 55.0,
+        "gpu_max": 56,
+        "gpu_std": 0.6427176187875979,
+        "gpu_power_mean_w": 17.054062455892563,
+        "cpu_rpm_mean": 5299.71875,
+        "gpu_rpm_mean": 5190.0625,
+        "acoustic_index": 67.04310739531665,
+        "rpm_jitter_per_s": 154.08555510112117,
+        "score": 178.85206461843538
+      },
+      {
+        "scenario": "S3_GPU_Sustained",
+        "samples": 25,
+        "cpu_mean": 85.8,
+        "cpu_p95": 94.0,
+        "cpu_max": 95,
+        "cpu_std": 5.973273809227232,
+        "cpu_throttle_pct": 32.0,
+        "gpu_mean": 65.36,
+        "gpu_p95": 71.0,
+        "gpu_max": 71,
+        "gpu_std": 5.663073370529469,
+        "gpu_power_mean_w": 82.17547988891602,
+        "cpu_rpm_mean": 5279.44,
+        "gpu_rpm_mean": 5134.16,
+        "acoustic_index": 55.939711959387836,
+        "rpm_jitter_per_s": 173.08479663444902,
+        "score": 57.18563193588537
+      },
+      {
+        "scenario": "S4_Dual_Combined",
+        "samples": 29,
+        "cpu_mean": 94.3103448275862,
+        "cpu_p95": 95.0,
+        "cpu_max": 95,
+        "cpu_std": 3.649312153192536,
+        "cpu_throttle_pct": 96.55172413793103,
+        "gpu_mean": 71.37931034482759,
+        "gpu_p95": 74.0,
+        "gpu_max": 75,
+        "gpu_std": 2.6834588218405138,
+        "gpu_power_mean_w": 89.2577238411739,
+        "cpu_rpm_mean": 5549.9655172413795,
+        "gpu_rpm_mean": 5464.931034482759,
+        "acoustic_index": 74.70332154882259,
+        "rpm_jitter_per_s": 147.64694752781102,
+        "score": 125.82112488940669
+      }
+    ],
+    "total_score": 473.20470433326074,
+    "adjustments": [
+      "基线对照：当前 v0.2.1 默认联动均衡曲线"
+    ]
+  },
+  {
+    "round": 1,
+    "name": "R1_Decoupled_Init",
+    "params": {
+      "name": "R1_Decoupled_Init",
+      "linked_baseline": false,
+      "cpu": {
+        "points": [
+          {
+            "temp": 45,
+            "pwm": 25
+          },
+          {
+            "temp": 62,
+            "pwm": 42
+          },
+          {
+            "temp": 74,
+            "pwm": 62
+          },
+          {
+            "temp": 84,
+            "pwm": 84
+          },
+          {
+            "temp": 91,
+            "pwm": 100
+          }
+        ],
+        "alpha_fast": 0.55,
+        "alpha_slow": 0.14,
+        "burst_hold_s": 1.8,
+        "lead_kd": 0.55,
+        "hyst_down_c": 4.0,
+        "step_up": 10,
+        "step_down": 3,
+        "deadband": 2,
+        "fail_safe_c": 95
+      },
+      "gpu": {
+        "points": [
+          {
+            "temp": 45,
+            "pwm": 20
+          },
+          {
+            "temp": 58,
+            "pwm": 38
+          },
+          {
+            "temp": 68,
+            "pwm": 60
+          },
+          {
+            "temp": 76,
+            "pwm": 82
+          },
+          {
+            "temp": 83,
+            "pwm": 100
+          }
+        ],
+        "alpha_fast": 0.45,
+        "alpha_slow": 0.22,
+        "burst_hold_s": 0.6,
+        "lead_kd": 0.35,
+        "hyst_down_c": 3.5,
+        "step_up": 9,
+        "step_down": 3,
+        "deadband": 2,
+        "fail_safe_c": 88
+      },
+      "cross_c2g_temp": 80.0,
+      "cross_c2g_ratio": 0.55,
+      "cross_g2c_temp": 73.0,
+      "cross_g2c_ratio": 0.45
+    },
+    "scenarios": [
+      {
+        "scenario": "S1_CPU_Burst",
+        "samples": 29,
+        "cpu_mean": 88.48275862068965,
+        "cpu_p95": 95.0,
+        "cpu_max": 95,
+        "cpu_std": 9.733060225619132,
+        "cpu_throttle_pct": 68.96551724137932,
+        "gpu_mean": 59.03448275862069,
+        "gpu_p95": 60.0,
+        "gpu_max": 60,
+        "gpu_std": 0.5560177757447278,
+        "gpu_power_mean_w": 15.548206855510843,
+        "cpu_rpm_mean": 5429.0,
+        "gpu_rpm_mean": 3391.7241379310344,
+        "acoustic_index": 38.844436333709965,
+        "rpm_jitter_per_s": 172.0416763255451,
+        "score": 102.04160057307078
+      },
+      {
+        "scenario": "S2_CPU_Sustained",
+        "samples": 28,
+        "cpu_mean": 94.35714285714286,
+        "cpu_p95": 95.0,
+        "cpu_max": 95,
+        "cpu_std": 3.34038370031141,
+        "cpu_throttle_pct": 96.42857142857143,
+        "gpu_mean": 57.214285714285715,
+        "gpu_p95": 58.0,
+        "gpu_max": 58,
+        "gpu_std": 0.5578749768504752,
+        "gpu_power_mean_w": 15.135142871311732,
+        "cpu_rpm_mean": 5618.464285714285,
+        "gpu_rpm_mean": 3537.8571428571427,
+        "acoustic_index": 44.494053086344444,
+        "rpm_jitter_per_s": 128.82896689041624,
+        "score": 166.97430458067933
+      },
+      {
+        "scenario": "S3_GPU_Sustained",
+        "samples": 24,
+        "cpu_mean": 88.79166666666667,
+        "cpu_p95": 95.0,
+        "cpu_max": 95,
+        "cpu_std": 7.348351100001204,
+        "cpu_throttle_pct": 62.5,
+        "gpu_mean": 70.83333333333333,
+        "gpu_p95": 75.0,
+        "gpu_max": 75,
+        "gpu_std": 4.119735698102759,
+        "gpu_power_mean_w": 91.60720904668172,
+        "cpu_rpm_mean": 5213.708333333333,
+        "gpu_rpm_mean": 3902.5416666666665,
+        "acoustic_index": 40.28543770293428,
+        "rpm_jitter_per_s": 137.36817809466072,
+        "score": 46.58776005814732
+      },
+      {
+        "scenario": "S4_Dual_Combined",
+        "samples": 29,
+        "cpu_mean": 94.86206896551724,
+        "cpu_p95": 95.0,
+        "cpu_max": 95,
+        "cpu_std": 0.7298624306385076,
+        "cpu_throttle_pct": 100.0,
+        "gpu_mean": 74.06896551724138,
+        "gpu_p95": 78.0,
+        "gpu_max": 78,
+        "gpu_std": 3.561586574806995,
+        "gpu_power_mean_w": 90.43417220280088,
+        "cpu_rpm_mean": 5726.206896551724,
+        "gpu_rpm_mean": 4470.0,
+        "acoustic_index": 56.31006894169248,
+        "rpm_jitter_per_s": 197.8944063236715,
+        "score": 121.10718282726636
+      }
+    ],
+    "total_score": 436.71084803916375,
+    "adjustments": [
+      "启用 CPU/GPU 独立解耦温控曲线",
+      "引入双时间常数非对称滤波 (burst_hold_s=1.8s) 抑制短时 PL2 突刺锯齿",
+      "引入正向 dT/dt 温升前馈 (lead_kd=0.55) 与共享热管跨通道协同 (cross_c2g=0.55)"
+    ]
+  },
+  {
+    "round": 2,
+    "name": "R2_AutoTuned_Iter1",
+    "params": {
+      "name": "R2_AutoTuned_Iter1",
+      "linked_baseline": false,
+      "cpu": {
+        "points": [
+          {
+            "temp": 45,
+            "pwm": 25
+          },
+          {
+            "temp": 62,
+            "pwm": 42
+          },
+          {
+            "temp": 74,
+            "pwm": 69
+          },
+          {
+            "temp": 82,
+            "pwm": 91
+          },
+          {
+            "temp": 89,
+            "pwm": 100
+          }
+        ],
+        "alpha_fast": 0.55,
+        "alpha_slow": 0.11000000000000001,
+        "burst_hold_s": 2.4,
+        "lead_kd": 0.8,
+        "hyst_down_c": 4.6,
+        "step_up": 10,
+        "step_down": 3,
+        "deadband": 2,
+        "fail_safe_c": 95
+      },
+      "gpu": {
+        "points": [
+          {
+            "temp": 45,
+            "pwm": 20
+          },
+          {
+            "temp": 58,
+            "pwm": 38
+          },
+          {
+            "temp": 68,
+            "pwm": 60
+          },
+          {
+            "temp": 76,
+            "pwm": 82
+          },
+          {
+            "temp": 83,
+            "pwm": 100
+          }
+        ],
+        "alpha_fast": 0.45,
+        "alpha_slow": 0.22,
+        "burst_hold_s": 0.6,
+        "lead_kd": 0.35,
+        "hyst_down_c": 3.5,
+        "step_up": 9,
+        "step_down": 3,
+        "deadband": 2,
+        "fail_safe_c": 88
+      },
+      "cross_c2g_temp": 78.0,
+      "cross_c2g_ratio": 0.6900000000000001,
+      "cross_g2c_temp": 73.0,
+      "cross_g2c_ratio": 0.45
+    },
+    "scenarios": [
+      {
+        "scenario": "S1_CPU_Burst",
+        "samples": 29,
+        "cpu_mean": 87.27586206896552,
+        "cpu_p95": 95.0,
+        "cpu_max": 95,
+        "cpu_std": 9.737579362605675,
+        "cpu_throttle_pct": 62.06896551724138,
+        "gpu_mean": 60.58620689655172,
+        "gpu_p95": 63.0,
+        "gpu_max": 63,
+        "gpu_std": 1.5650766507462364,
+        "gpu_power_mean_w": 17.67434491782353,
+        "cpu_rpm_mean": 5687.0344827586205,
+        "gpu_rpm_mean": 4266.275862068966,
+        "acoustic_index": 52.34073119650525,
+        "rpm_jitter_per_s": 198.10188416792775,
+        "score": 119.4347275520193
+      },
+      {
+        "scenario": "S2_CPU_Sustained",
+        "samples": 30,
+        "cpu_mean": 93.8,
+        "cpu_p95": 95.0,
+        "cpu_max": 95,
+        "cpu_std": 6.279065747917178,
+        "cpu_throttle_pct": 96.66666666666667,
+        "gpu_mean": 57.43333333333333,
+        "gpu_p95": 58.0,
+        "gpu_max": 58,
+        "gpu_std": 0.667499479816693,
+        "gpu_power_mean_w": 15.224833393096924,
+        "cpu_rpm_mean": 5534.333333333333,
+        "gpu_rpm_mean": 3978.8333333333335,
+        "acoustic_index": 48.105768500431715,
+        "rpm_jitter_per_s": 139.2188731874755,
+        "score": 168.11702807377887
+      },
+      {
+        "scenario": "S3_GPU_Sustained",
+        "samples": 24,
+        "cpu_mean": 86.79166666666667,
+        "cpu_p95": 93.0,
+        "cpu_max": 94,
+        "cpu_std": 6.499866451619517,
+        "cpu_throttle_pct": 45.83333333333333,
+        "gpu_mean": 71.04166666666667,
+        "gpu_p95": 75.0,
+        "gpu_max": 75,
+        "gpu_std": 3.4092908190544393,
+        "gpu_power_mean_w": 92.52308289210002,
+        "cpu_rpm_mean": 5458.125,
+        "gpu_rpm_mean": 4095.75,
+        "acoustic_index": 45.41928990734837,
+        "rpm_jitter_per_s": 164.37769274003458,
+        "score": 47.79157769124497
+      },
+      {
+        "scenario": "S4_Dual_Combined",
+        "samples": 29,
+        "cpu_mean": 94.41379310344827,
+        "cpu_p95": 95.0,
+        "cpu_max": 95,
+        "cpu_std": 3.101915330213658,
+        "cpu_throttle_pct": 96.55172413793103,
+        "gpu_mean": 74.55172413793103,
+        "gpu_p95": 78.0,
+        "gpu_max": 78,
+        "gpu_std": 2.835564857630868,
+        "gpu_power_mean_w": 91.03479306451206,
+        "cpu_rpm_mean": 5703.448275862069,
+        "gpu_rpm_mean": 4569.137931034483,
+        "acoustic_index": 57.102740680203425,
+        "rpm_jitter_per_s": 164.64136392517983,
+        "score": 118.91684787313798
+      }
+    ],
+    "total_score": 454.26018119018113,
+    "adjustments": [
+      "[S1 突刺] 转速抖动 172 RPM/s、噪声指数 38.8 偏高 -> 延长 CPU burst_hold_s (+0.60s) 并收紧慢滤波 alpha_slow=0.11",
+      "[S2 CPU持续] CPU P95=95.0°C (≥90°C占比 96%) -> 上调 CPU 中高段 PWM (+7%), 前移温控拐点, 增强共享热管跨通道协同 cross_c2g=0.69"
+    ]
+  },
+  {
+    "round": 3,
+    "name": "R3_AutoTuned_Iter2",
+    "params": {
+      "name": "R3_AutoTuned_Iter2",
+      "linked_baseline": false,
+      "cpu": {
+        "points": [
+          {
+            "temp": 45,
+            "pwm": 25
+          },
+          {
+            "temp": 62,
+            "pwm": 42
+          },
+          {
+            "temp": 74,
+            "pwm": 67
+          },
+          {
+            "temp": 83,
+            "pwm": 89
+          },
+          {
+            "temp": 90,
+            "pwm": 100
+          }
+        ],
+        "alpha_fast": 0.55,
+        "alpha_slow": 0.12050000000000001,
+        "burst_hold_s": 2.19,
+        "lead_kd": 0.7125,
+        "hyst_down_c": 4.39,
+        "step_up": 10,
+        "step_down": 3,
+        "deadband": 2,
+        "fail_safe_c": 95
+      },
+      "gpu": {
+        "points": [
+          {
+            "temp": 45,
+            "pwm": 20
+          },
+          {
+            "temp": 58,
+            "pwm": 38
+          },
+          {
+            "temp": 68,
+            "pwm": 60
+          },
+          {
+            "temp": 76,
+            "pwm": 82
+          },
+          {
+            "temp": 83,
+            "pwm": 100
+          }
+        ],
+        "alpha_fast": 0.45,
+        "alpha_slow": 0.22,
+        "burst_hold_s": 0.6,
+        "lead_kd": 0.35,
+        "hyst_down_c": 3.5,
+        "step_up": 9,
+        "step_down": 3,
+        "deadband": 2,
+        "fail_safe_c": 88
+      },
+      "cross_c2g_temp": 78.7,
+      "cross_c2g_ratio": 0.641,
+      "cross_g2c_temp": 73.0,
+      "cross_g2c_ratio": 0.45
+    },
+    "scenarios": [
+      {
+        "scenario": "S1_CPU_Burst",
+        "samples": 27,
+        "cpu_mean": 86.37037037037037,
+        "cpu_p95": 95.0,
+        "cpu_max": 95,
+        "cpu_std": 11.483154000045099,
+        "cpu_throttle_pct": 62.96296296296296,
+        "gpu_mean": 60.03703703703704,
+        "gpu_p95": 62.0,
+        "gpu_max": 62,
+        "gpu_std": 1.452494188972413,
+        "gpu_power_mean_w": 15.705629666646322,
+        "cpu_rpm_mean": 5650.037037037037,
+        "gpu_rpm_mean": 4019.259259259259,
+        "acoustic_index": 48.356523213546545,
+        "rpm_jitter_per_s": 210.67300106803344,
+        "score": 114.60972457338336
+      },
+      {
+        "scenario": "S2_CPU_Sustained",
+        "samples": 29,
+        "cpu_mean": 94.93103448275862,
+        "cpu_p95": 95.0,
+        "cpu_max": 95,
+        "cpu_std": 0.3649312153192538,
+        "cpu_throttle_pct": 100.0,
+        "gpu_mean": 57.172413793103445,
+        "gpu_p95": 58.0,
+        "gpu_max": 58,
+        "gpu_std": 0.5297341895081799,
+        "gpu_power_mean_w": 15.20310352588522,
+        "cpu_rpm_mean": 5718.620689655172,
+        "gpu_rpm_mean": 4050.344827586207,
+        "acoustic_index": 50.24565809652425,
+        "rpm_jitter_per_s": 169.86402823399106,
+        "score": 174.1958212009455
+      },
+      {
+        "scenario": "S3_GPU_Sustained",
+        "samples": 25,
+        "cpu_mean": 88.2,
+        "cpu_p95": 94.0,
+        "cpu_max": 94,
+        "cpu_std": 5.5641710972974225,
+        "cpu_throttle_pct": 40.0,
+        "gpu_mean": 71.72,
+        "gpu_p95": 75.0,
+        "gpu_max": 75,
+        "gpu_std": 3.364758535170093,
+        "gpu_power_mean_w": 92.34511978149413,
+        "cpu_rpm_mean": 5447.52,
+        "gpu_rpm_mean": 4122.24,
+        "acoustic_index": 46.31472894051026,
+        "rpm_jitter_per_s": 169.24554954684086,
+        "score": 51.3685022008511
+      },
+      {
+        "scenario": "S4_Dual_Combined",
+        "samples": 28,
+        "cpu_mean": 94.67857142857143,
+        "cpu_p95": 95.0,
+        "cpu_max": 95,
+        "cpu_std": 1.670191850155705,
+        "cpu_throttle_pct": 96.42857142857143,
+        "gpu_mean": 74.85714285714286,
+        "gpu_p95": 78.0,
+        "gpu_max": 78,
+        "gpu_std": 2.7217941261796637,
+        "gpu_power_mean_w": 91.28317860194615,
+        "cpu_rpm_mean": 5706.464285714285,
+        "gpu_rpm_mean": 4578.392857142857,
+        "acoustic_index": 57.31128487623039,
+        "rpm_jitter_per_s": 225.38463478001972,
+        "score": 119.40616245730375
+      }
+    ],
+    "total_score": 459.5802104324837,
+    "adjustments": [
+      "上轮综合评分 454.26 较历史最优 436.71 回退，回滚至 Round 1 参数并小步微调",
+      "[S1 突刺] 转速抖动 198 RPM/s、噪声指数 52.3 偏高 -> 延长 CPU burst_hold_s (+0.39s) 并收紧慢滤波 alpha_slow=0.12",
+      "[S2 CPU持续] CPU P95=95.0°C (≥90°C占比 97%) -> 上调 CPU 中高段 PWM (+5%), 前移温控拐点, 增强共享热管跨通道协同 cross_c2g=0.64"
+    ]
+  }
+]
