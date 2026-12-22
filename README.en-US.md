@@ -6,7 +6,7 @@
     <img src="https://img.shields.io/badge/Rust-1.100%2B-orange?logo=rust" alt="Rust" />
     <img src="https://img.shields.io/badge/Platform-Windows%20x64-0078D6?logo=windows" alt="Windows x64" />
     <img src="https://img.shields.io/badge/RAM-~4.5%20MB-22C55E" alt="RAM" />
-    <img src="https://img.shields.io/badge/Version-v0.2.1-E58E1A" alt="Version" />
+    <img src="https://img.shields.io/badge/Version-v0.2.2-E58E1A" alt="Version" />
     <a href="https://github.com/Albresky"><img src="https://img.shields.io/badge/Author-Albresky-2D5BE3?logo=github" alt="Author Albresky" /></a>
   </p>
 </div>
@@ -43,7 +43,8 @@
 ## Key Features
 
 - **Ultra-Lightweight**: Pure native Rust + Win32 + GDI/GDI+ double-buffered rendering using only **~4.5 MB** RAM, with zero OpenGL driver overhead, no dGPU wakeups, and a **<3 MB** standalone binary
-- **Mutually Exclusive Fan Control**: Clean 3-way switch between **EC Preset** (Silent / Performance / Turbo), **Manual PWM**, and **Fan Curve** to prevent firmware and software conflicts
+- **Mutually Exclusive Fan Control**: Clean 4-way switch between **EC Preset** (Silent / Performance / Turbo), **Manual PWM**, **Fan Curve**, and **Dynamic Scheduler** to prevent firmware and software conflicts
+- **Multi-Threaded Dynamic Thermal Scheduler**: Dedicated router thread tracks CPU/GPU temps, `dT/dt`, CPU load, and GPU power to smoothly cross-fade across 7 thermal regime nodes with 95°C thermal-wall saturation clamping (25.1% lower frequency-weighted loss across 10 real-world workloads)
 - **Dual Curve Control Schemes**: Supports both **CPU+GPU Linked** and **CPU / GPU Independent** fan curves with direct node dragging, rolling-average smoothing, downward hysteresis, asymmetric slew-rate limiting, EC write deadband, and thermal fail-safe override
 - **Smart Curve Optimizer**: Combines automated 30s fan hardware sweep calibration (spin-up deadband / max RPM / acoustic knee) with passive online thermal profiling (idle floor / P90 load / power draw) and heuristic multi-objective search with live curve comparison
 - **High-Precision Thermal Oscilloscope**: Anti-aliased thin traces, multi-range time windows, hover crosshair readout, and live 0s edge temperature tracking

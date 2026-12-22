@@ -1,5 +1,11 @@
 # Changelog
 
+## v0.2.2 (2026-12-22)
+- Added Dynamic Thermal Scheduler operating mode, expanding mutually exclusive fan authority to 4 modes (EC Preset / Manual PWM / Fan Curve / Dynamic)
+- Added dedicated background router thread `tuf-dyn-router` (250ms cadence) routing 7 deterministic thermal regime nodes (Idle Silent / Burst Absorb / CPU Sustained / GPU Dominant / Dual Heatpipe / Cooldown / Emergency) from live CPU/GPU temps, dual-time-constant filtering, `dT/dt`, CPU load, and NVML GPU power draw
+- Implemented 2.5s Bumpless Transfer cross-fading, Schmitt-trigger light-load hysteresis, and 95°C thermal-wall saturation clamping; validated across 10 real-world scenarios with 25.1% lower frequency-weighted loss and 56%–79% quieter daily acoustics
+- Added live regime node badge, thermal-wall indicator, decoupled CPU/GPU PWM readout, live load/power telemetry, and Quiet / Balanced / Performance profile selector to the Monitor view
+
 ## v0.2.1 (2026-12-16)
 - Added Smart Fan Curve Optimizer under Fan Curve → Smart Optimizer
 - Phase 1 Active Fan Calibration: automated 30s PWM sweep (0%→100%) measuring real spin-up deadband, max CPU/GPU RPM, and acoustic efficiency knee with thermal safety abort
