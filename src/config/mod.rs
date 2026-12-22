@@ -5,6 +5,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::core::curve::CurvePoint;
 use crate::core::mode::FirmwarePreset;
+use crate::core::scheduler::DynamicProfile;
 use crate::i18n::Language;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -139,6 +140,7 @@ pub struct HardwareConfig {
     pub manual_cpu_pct: u8,
     pub manual_gpu_pct: u8,
     pub default_preset: FirmwarePreset,
+    pub dynamic_profile: DynamicProfile,
 }
 
 impl Default for HardwareConfig {
@@ -152,6 +154,7 @@ impl Default for HardwareConfig {
             manual_cpu_pct: 60,
             manual_gpu_pct: 60,
             default_preset: FirmwarePreset::Balanced,
+            dynamic_profile: DynamicProfile::Balanced,
         }
     }
 }

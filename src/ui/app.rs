@@ -404,6 +404,7 @@ impl AppState {
                     }
                     ControlMode::ManualPwm => (self.tr.badge_manual.as_str(), pal.accent),
                     ControlMode::FanCurve => (self.tr.badge_curve.as_str(), pal.accent),
+                    ControlMode::DynamicSchedule => (self.tr.badge_dynamic.as_str(), pal.accent),
                 }
             };
             let badge_w = 88.0;
@@ -596,6 +597,11 @@ impl AppState {
             }
             MonitorAction::ActivateCurve => {
                 self.worker.post_curve_mode();
+            }
+            MonitorAction::ActivateDynamic(prof) => {
+                self.cfg.hardware.dynamic_profile = prof;
+                self.worker.post_dynamic_mode(prof);
+                self.save_config(false);
             }
             MonitorAction::ApplyCurvePreset(pts) => {
                 if self.cfg.curve.separate_cpu_gpu {

@@ -1,6 +1,7 @@
 use std::collections::VecDeque;
 
 use crate::core::mode::{ControlMode, FirmwarePreset};
+use crate::core::scheduler::{DynamicProfile, RegimeNode};
 
 #[derive(Debug, Clone)]
 pub struct TelemetrySnapshot {
@@ -25,6 +26,13 @@ pub struct TelemetrySnapshot {
     pub curve_smooth_temp: Option<f64>,
     pub curve_gpu_output_pwm: Option<u8>,
     pub curve_gpu_smooth_temp: Option<f64>,
+    pub dynamic_profile: DynamicProfile,
+    pub dynamic_node: RegimeNode,
+    pub dynamic_cpu_pwm: Option<u8>,
+    pub dynamic_gpu_pwm: Option<u8>,
+    pub dynamic_saturated: bool,
+    pub dynamic_cpu_load_pct: f32,
+    pub dynamic_gpu_power_w: Option<f32>,
     pub failsafe_active: bool,
     pub calibrating: bool,
     pub calib_progress: f32,
@@ -55,6 +63,13 @@ impl Default for TelemetrySnapshot {
             curve_smooth_temp: None,
             curve_gpu_output_pwm: None,
             curve_gpu_smooth_temp: None,
+            dynamic_profile: DynamicProfile::Balanced,
+            dynamic_node: RegimeNode::IdleSilent,
+            dynamic_cpu_pwm: None,
+            dynamic_gpu_pwm: None,
+            dynamic_saturated: false,
+            dynamic_cpu_load_pct: 0.0,
+            dynamic_gpu_power_w: None,
             failsafe_active: false,
             calibrating: false,
             calib_progress: 0.0,

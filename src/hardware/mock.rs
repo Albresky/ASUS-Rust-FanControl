@@ -39,9 +39,10 @@ impl MockHardware {
         // Realistic workload oscillation
         let load = 0.5 + 0.35 * (t * 0.35).sin() + 0.15 * (t * 1.1).cos();
         let (target_cpu_rpm, target_gpu_rpm) = match (mode, self.manual_pwm) {
-            (ControlMode::ManualPwm | ControlMode::FanCurve, Some((c, g))) => {
-                ((c as f64) * 58.0, (g as f64) * 56.0)
-            }
+            (
+                ControlMode::ManualPwm | ControlMode::FanCurve | ControlMode::DynamicSchedule,
+                Some((c, g)),
+            ) => ((c as f64) * 58.0, (g as f64) * 56.0),
             _ => match self.preset {
                 FirmwarePreset::Silent => (1800.0 + load * 900.0, 1600.0 + load * 800.0),
                 FirmwarePreset::Balanced => (2600.0 + load * 1600.0, 2400.0 + load * 1500.0),

@@ -1,6 +1,7 @@
 use crate::config::AppConfig;
 use crate::core::curve::CurvePoint;
 use crate::core::mode::{ControlMode, FirmwarePreset};
+use crate::core::scheduler::{DynamicProfile, RegimeNode};
 use crate::core::telemetry::{TelemetryRingBuffer, TelemetrySnapshot, TempStats};
 use crate::i18n::I18n;
 use crate::ui::canvas::{PointF, RectF, TextAlign, UiCtx};
@@ -11,6 +12,7 @@ pub enum MonitorAction {
     SelectPreset(FirmwarePreset),
     SetManual { cpu: u8, gpu: u8 },
     ActivateCurve,
+    ActivateDynamic(DynamicProfile),
     ApplyCurvePreset(Vec<CurvePoint>),
     SetHistorySeconds(u32),
     ClearHistory,
@@ -151,6 +153,15 @@ fn render_channel_card(
                 snap.curve_output_pwm
             } else {
                 snap.curve_gpu_output_pwm.or(snap.curve_output_pwm)
+            };
+            pwm.map(|v| format!("{v}%"))
+                .unwrap_or_else(|| "--".into())
+        }
+        ControlMode::DynamicSchedule => {
+            let pwm = if is_cpu {
+                snap.dynamic_cpu_pwm
+            } else {
+                snap.dynamic_gpu_pwm
             };
             pwm.map(|v| format!("{v}%"))
                 .unwrap_or_else(|| "--".into())
@@ -517,14 +528,15 @@ fn render_mode_panel(
 
     ui.draw_section_heading(inner.x, inner.y + 5.0, &tr.sec_op_mode);
 
-    let tab_w = 88.0;
+    let tab_w = 74.0;
     let tab_h = 28.0;
     let modes = [
         (ControlMode::FirmwarePreset, tr.mode_firmware.as_str()),
         (ControlMode::ManualPwm, tr.mode_manual.as_str()),
         (ControlMode::FanCurve, tr.mode_curve.as_str()),
+        (ControlMode::DynamicSchedule, tr.mode_dynamic.as_str()),
     ];
-    let start_x = inner.right() - tab_w * 3.0 - 4.0;
+    let start_x = inner.right() - tab_w * 4.0 - 6.0;
     for (i, (mode, label)) in modes.iter().enumerate() {
         let tr_rect = RectF::new(start_x + (tab_w + 2.0) * i as f32, inner.y, tab_w, tab_h);
         let active = snap.active_mode == *mode;
@@ -536,6 +548,9 @@ fn render_mode_panel(
                     gpu: cfg.hardware.manual_gpu_pct,
                 },
                 ControlMode::FanCurve => MonitorAction::ActivateCurve,
+                ControlMode::DynamicSchedule => {
+                    MonitorAction::ActivateDynamic(cfg.hardware.dynamic_profile)
+                }
             });
         }
     }
@@ -830,6 +845,109 @@ fn render_mode_panel(
             if ui.button(RectF::new(inner.x + 226.0, y2, 78.0, 24.0), &tr.scheme_aggressive, is_a, None) {
                 action = Some(MonitorAction::ApplyCurvePreset(agg_pts));
             }
+        }
+        ControlMode::DynamicSchedule => {
+            // Row 1: Active regime node badge + thermal-wall indicator + live dual PWM
+            let (node_label, node_color) = match snap.dynamic_node {
+                RegimeNode::IdleSilent => (tr.node_idle.as_str(), ui.pal.ok),
+                RegimeNode::BurstAbsorb => (tr.node_burst.as_str(), ui.pal.cpu_color),
+                RegimeNode::CpuSustained => (tr.node_cpu_sust.as_str(), ui.pal.warn),
+                RegimeNode::GpuDominant => (tr.node_gpu_dom.as_str(), ui.pal.gpu_color),
+                RegimeNode::DualHeatpipe => (tr.node_dual.as_str(), ui.pal.accent),
+                RegimeNode::CooldownDecay => (tr.node_cooldown.as_str(), ui.pal.text_secondary),
+                RegimeNode::EmergencyClamp => (tr.node_emergency.as_str(), ui.pal.crit),
+            };
+
+            ui.text(
+                RectF::new(inner.x, body_y, 68.0, 24.0),
+                &tr.lbl_dyn_node,
+                9,
+                false,
+                ui.pal.text_muted,
+                TextAlign::Left,
+            );
+            let pill_r = RectF::new(inner.x + 70.0, body_y + 1.0, 96.0, 22.0);
+            let pill_bg = node_color.blend_over(
+                ui.pal.bg_panel,
+                if ui.pal.is_dark { 0.16 } else { 0.10 },
+            );
+            ui.fill_rect(pill_r, pill_bg);
+            ui.stroke_rect(pill_r, node_color);
+            ui.text(pill_r, node_label, 9, true, node_color, TextAlign::Center);
+
+            if snap.dynamic_saturated {
+                let sat_r = RectF::new(pill_r.right() + 8.0, body_y + 1.0, 76.0, 22.0);
+                let sat_bg = ui.pal.warn.blend_over(
+                    ui.pal.bg_panel,
+                    if ui.pal.is_dark { 0.16 } else { 0.10 },
+                );
+                ui.fill_rect(sat_r, sat_bg);
+                ui.stroke_rect(sat_r, ui.pal.warn);
+                ui.text(
+                    sat_r,
+                    &tr.lbl_dyn_saturated,
+                    8,
+                    false,
+                    ui.pal.warn,
+                    TextAlign::Center,
+                );
+            }
+
+            let cp = snap
+                .dynamic_cpu_pwm
+                .map(|v| format!("{v}%"))
+                .unwrap_or_else(|| "--%".into());
+            let gp = snap
+                .dynamic_gpu_pwm
+                .map(|v| format!("{v}%"))
+                .unwrap_or_else(|| "--%".into());
+            ui.text(
+                RectF::new(inner.right() - 190.0, body_y, 190.0, 24.0),
+                &format!("CPU {cp}   ·   GPU {gp}"),
+                10,
+                true,
+                ui.pal.text_primary,
+                TextAlign::Right,
+            );
+
+            // Row 2: Dynamic aggressiveness profile selector + live CPU load / GPU power
+            let y2 = body_y + 34.0;
+            ui.text(
+                RectF::new(inner.x, y2, 68.0, 24.0),
+                &tr.lbl_dyn_profile,
+                9,
+                false,
+                ui.pal.text_muted,
+                TextAlign::Left,
+            );
+            let profiles = [
+                (DynamicProfile::Quiet, tr.scheme_quiet.as_str()),
+                (DynamicProfile::Balanced, tr.scheme_balanced.as_str()),
+                (DynamicProfile::Performance, tr.preset_balanced.as_str()),
+            ];
+            for (i, (prof, lbl)) in profiles.iter().enumerate() {
+                let br = RectF::new(inner.x + 70.0 + i as f32 * 78.0, y2, 72.0, 24.0);
+                let active = snap.dynamic_profile == *prof;
+                if ui.button(br, lbl, active, if active { Some(ui.pal.accent) } else { None })
+                    && !active
+                {
+                    cfg.hardware.dynamic_profile = *prof;
+                    action = Some(MonitorAction::ActivateDynamic(*prof));
+                }
+            }
+
+            let pwr_s = snap
+                .dynamic_gpu_power_w
+                .map(|w| format!("{w:.0}W"))
+                .unwrap_or_else(|| "--W".into());
+            ui.text(
+                RectF::new(inner.right() - 180.0, y2, 180.0, 24.0),
+                &format!("CPU {:.0}%  ·  GPU {pwr_s}", snap.dynamic_cpu_load_pct),
+                9,
+                false,
+                ui.pal.text_muted,
+                TextAlign::Right,
+            );
         }
     }
 

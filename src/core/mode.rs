@@ -9,6 +9,8 @@ pub enum ControlMode {
     ManualPwm,
     /// Software overrides EC via AsusWinIO64 using the custom temperature-to-PWM curve.
     FanCurve,
+    /// Multi-threaded regime-routed dynamic thermal scheduler (decoupled CPU/GPU + saturation guard).
+    DynamicSchedule,
 }
 
 impl ControlMode {
@@ -18,6 +20,7 @@ impl ControlMode {
             ControlMode::FirmwarePreset => "固件自动 (EC)",
             ControlMode::ManualPwm => "手动 PWM",
             ControlMode::FanCurve => "温控曲线",
+            ControlMode::DynamicSchedule => "动态调度",
         }
     }
 
@@ -27,6 +30,7 @@ impl ControlMode {
             ControlMode::FirmwarePreset => "EC AUTO",
             ControlMode::ManualPwm => "MANUAL",
             ControlMode::FanCurve => "CURVE",
+            ControlMode::DynamicSchedule => "DYNAMIC",
         }
     }
 }

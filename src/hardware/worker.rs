@@ -7,6 +7,7 @@ use crate::config::{AppConfig, TempSource};
 use crate::core::curve::FanCurveEngine;
 use crate::core::mode::{ControlMode, FirmwarePreset};
 use crate::core::optimizer::{FanHardwareProfile, SmartProfile};
+use crate::core::scheduler::{DynamicProfile, DynamicSchedulerWorker, RegimeNode, SensorInput};
 use crate::core::telemetry::{HistoryPoint, TelemetryRingBuffer, TelemetrySnapshot};
 use crate::hardware::asus_winio::AsusWinIoClient;
 use crate::hardware::atk_acpi::{AtkAcpiClient, DEVID_PERF_MODE};
@@ -26,6 +27,7 @@ enum PendingCmd {
     SetPreset(FirmwarePreset),
     SetManual { cpu_pct: u8, gpu_pct: u8 },
     SetCurve,
+    SetDynamic(DynamicProfile),
     StartCalibration,
     CancelCalibration,
     ResetThermalLearning,
@@ -68,6 +70,7 @@ impl HardwareWorker {
         let history_cap = initial_cfg.history_capacity();
         let mut init_snap = TelemetrySnapshot::default();
         init_snap.active_preset = initial_cfg.hardware.default_preset;
+        init_snap.dynamic_profile = initial_cfg.hardware.dynamic_profile;
         init_snap.manual_cpu_pct = initial_cfg.hardware.manual_cpu_pct;
         init_snap.manual_gpu_pct = initial_cfg.hardware.manual_gpu_pct;
         init_snap.mock_mode = mock_mode;
@@ -137,6 +140,14 @@ impl HardwareWorker {
         if let Ok(mut guard) = lock.lock() {
             guard.cmd = PendingCmd::SetCurve;
             guard.force_curve_write = true;
+            cvar.notify_one();
+        }
+    }
+
+    pub fn post_dynamic_mode(&self, profile: DynamicProfile) {
+        let (lock, cvar) = &*self.slot;
+        if let Ok(mut guard) = lock.lock() {
+            guard.cmd = PendingCmd::SetDynamic(profile);
             cvar.notify_one();
         }
     }
@@ -276,8 +287,11 @@ fn run_loop(
 
     let mut cpu_curve_engine = FanCurveEngine::new(make_curve_cfg(&cfg.curve, false), cfg.safety.clone());
     let mut gpu_curve_engine = FanCurveEngine::new(make_curve_cfg(&cfg.curve, true), cfg.safety.clone());
+    let dyn_scheduler = DynamicSchedulerWorker::start();
     let mut active_mode = ControlMode::FirmwarePreset;
     let mut active_preset = cfg.hardware.default_preset;
+    let mut dynamic_profile = cfg.hardware.dynamic_profile;
+    let mut last_dyn_written: Option<(u8, u8)> = None;
     let mut manual_cpu = cfg.hardware.manual_cpu_pct;
     let mut manual_gpu = cfg.hardware.manual_gpu_pct;
 
@@ -393,6 +407,22 @@ fn run_loop(
                     last_error = Some("WinIO 未就绪，无法启用温控曲线".into());
                 }
             }
+            PendingCmd::SetDynamic(prof) => {
+                if winio_ready {
+                    let switching = active_mode != ControlMode::DynamicSchedule;
+                    dynamic_profile = prof;
+                    active_mode = ControlMode::DynamicSchedule;
+                    if switching {
+                        dyn_scheduler.reset();
+                    }
+                    last_dyn_written = None;
+                    if let Ok(mut st) = shared.lock() {
+                        st.push_log(format!("切换模式 -> 动态调度 [{}]", prof.code()));
+                    }
+                } else {
+                    last_error = Some("WinIO 未就绪，无法启用动态调度".into());
+                }
+            }
             PendingCmd::StartCalibration => {
                 if winio_ready {
                     calib_active = true;
@@ -482,6 +512,32 @@ fn run_loop(
             (cr, gr, ct, gt)
         };
 
+        let cpu_load_now = cpu_load_sampler.sample_pct();
+        let gpu_pwr_now = if mock_mode {
+            gpu_temp.map(|t| (t as f32 - 35.0).max(5.0) * 1.4)
+        } else {
+            nvml.as_ref().and_then(|n| n.read_gpu_power_w())
+        };
+
+        // Always feed the background dynamic router thread so state & features stay warm
+        if let (Some(ct), Some(gt)) = (cpu_temp, gpu_temp) {
+            dyn_scheduler.feed(SensorInput {
+                valid: true,
+                cpu_temp: ct,
+                gpu_temp: gt,
+                cpu_load_pct: cpu_load_now.unwrap_or(0.0),
+                gpu_power_w: gpu_pwr_now.unwrap_or(15.0),
+                failsafe_temp_c: if cfg.safety.failsafe_enabled {
+                    cfg.safety.failsafe_temp_c
+                } else {
+                    100
+                },
+                min_pwm_pct: cfg.curve.min_pwm_pct,
+                max_pwm_pct: cfg.curve.max_pwm_pct,
+                profile: dynamic_profile,
+            });
+        }
+
         // 2b. Phase 1 Active Calibration step progression (with thermal safety guard)
         let mut calib_progress = 0.0_f32;
         let mut calib_step_pwm = 0u8;
@@ -565,13 +621,9 @@ fn run_loop(
             }
         } else {
             // Phase 2 Passive Online Thermal Learning
-            let cpu_load = cpu_load_sampler.sample_pct();
-            let gpu_pwr = if mock_mode {
-                gpu_temp.map(|t| (t as f32 - 35.0).max(5.0) * 1.4)
-            } else {
-                nvml.as_ref().and_then(|n| n.read_gpu_power_w())
-            };
-            smart_profile.thermal.observe(cpu_temp, gpu_temp, cpu_load, gpu_pwr);
+            smart_profile
+                .thermal
+                .observe(cpu_temp, gpu_temp, cpu_load_now, gpu_pwr_now);
             samples_since_save += 1;
             if samples_since_save >= 120 {
                 samples_since_save = 0;
@@ -579,12 +631,46 @@ fn run_loop(
             }
         }
 
-        // 3. Evaluate fan curve if active (Scheme 1: Linked vs Scheme 2: Independent CPU/GPU)
+        // 3. Evaluate fan curve or dynamic scheduler if active
         let mut curve_pwm: Option<u8> = None;
         let mut curve_smooth: Option<f64> = None;
         let mut curve_gpu_pwm: Option<u8> = None;
         let mut curve_gpu_smooth: Option<f64> = None;
+        let mut dyn_node = RegimeNode::IdleSilent;
+        let mut dyn_cpu_pwm: Option<u8> = None;
+        let mut dyn_gpu_pwm: Option<u8> = None;
+        let mut dyn_saturated = false;
         let mut failsafe_active = false;
+
+        if !calib_active && active_mode == ControlMode::DynamicSchedule && winio_ready {
+            let dyn_out = dyn_scheduler.latest();
+            dyn_node = dyn_out.active_node;
+            dyn_cpu_pwm = Some(dyn_out.cpu_pwm);
+            dyn_gpu_pwm = Some(dyn_out.gpu_pwm);
+            dyn_saturated = dyn_out.cpu_saturated;
+            failsafe_active = dyn_out.failsafe_active;
+
+            if let Some(log_msg) = dyn_out.last_transition_log {
+                if let Ok(mut st) = shared.lock() {
+                    st.push_log(log_msg);
+                }
+            }
+
+            let target_pair = (dyn_out.cpu_pwm, dyn_out.gpu_pwm);
+            if last_dyn_written != Some(target_pair) || failsafe_active {
+                if let Some(m) = mock.as_mut() {
+                    m.set_manual(target_pair.0, target_pair.1);
+                } else if let Some(w) = winio.as_mut() {
+                    w.set_manual_percent(
+                        cfg.hardware.cpu_fan_index,
+                        cfg.hardware.gpu_fan_index,
+                        target_pair.0,
+                        target_pair.1,
+                    );
+                }
+                last_dyn_written = Some(target_pair);
+            }
+        }
 
         if !calib_active && active_mode == ControlMode::FanCurve && winio_ready {
             if cfg.curve.separate_cpu_gpu {
@@ -686,6 +772,13 @@ fn run_loop(
                 curve_smooth_temp: curve_smooth,
                 curve_gpu_output_pwm: curve_gpu_pwm,
                 curve_gpu_smooth_temp: curve_gpu_smooth,
+                dynamic_profile,
+                dynamic_node: dyn_node,
+                dynamic_cpu_pwm: dyn_cpu_pwm,
+                dynamic_gpu_pwm: dyn_gpu_pwm,
+                dynamic_saturated: dyn_saturated,
+                dynamic_cpu_load_pct: cpu_load_now.unwrap_or(0.0),
+                dynamic_gpu_power_w: gpu_pwr_now,
                 failsafe_active,
                 calibrating: calib_active,
                 calib_progress,
