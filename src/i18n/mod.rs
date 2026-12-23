@@ -212,6 +212,8 @@ pub struct I18n {
     pub dlg_btn_minimize: String,
     pub dlg_btn_exit: String,
     pub dlg_btn_cancel: String,
+    pub tray_show_gui: String,
+    pub tray_exit: String,
 
     pub tip_gpu_source: String,
     pub tip_cpu_idx: String,
@@ -249,6 +251,18 @@ pub struct I18n {
     pub lbl_author: String,
     pub lbl_toolchain: String,
     pub lbl_changelog: String,
+    pub lbl_software_update: String,
+    pub chk_auto_update: String,
+    pub tip_auto_update: String,
+    pub btn_check_update: String,
+    pub btn_update_now: String,
+    pub btn_restart_update: String,
+    pub upd_checking: String,
+    pub upd_up_to_date: String,
+    pub upd_available: String,
+    pub upd_downloading: String,
+    pub upd_staged_ready: String,
+    pub upd_failed: String,
 }
 
 impl I18n {

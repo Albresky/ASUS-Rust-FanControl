@@ -12,22 +12,34 @@ use windows_sys::Win32::UI::HiDpi::{
     GetDpiForWindow, SetProcessDpiAwarenessContext, DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2,
 };
 use windows_sys::Win32::UI::Input::KeyboardAndMouse::{GetKeyState, ReleaseCapture, SetCapture};
-use windows_sys::Win32::UI::WindowsAndMessaging::{
-    CreateWindowExW, DefWindowProcW, DestroyIcon, DestroyWindow, DispatchMessageW, DrawIconEx,
-    GetClientRect, GetMessageW, GetSystemMetrics, GetWindowLongPtrW, IsZoomed, LoadCursorW,
-    LoadImageW, PostQuitMessage, RegisterClassExW, SetWindowLongPtrW, ShowWindow, TranslateMessage,
-    CS_DBLCLKS, CS_HREDRAW, CS_VREDRAW, DI_NORMAL, GWLP_USERDATA, HICON, HTBOTTOM, HTBOTTOMLEFT,
-    HTBOTTOMRIGHT, HTCAPTION, HTCLIENT, HTLEFT, HTRIGHT, HTTOP, HTTOPLEFT, HTTOPRIGHT, IDC_ARROW,
-    IMAGE_ICON, LR_DEFAULTSIZE, MINMAXINFO, MSG, SIZE_MINIMIZED, SM_CXSCREEN, SM_CYSCREEN,
-    SW_MAXIMIZE, SW_MINIMIZE, SW_RESTORE, SW_SHOW, WM_DESTROY, WM_DPICHANGED, WM_ERASEBKGND,
-    WM_GETMINMAXINFO, WM_KEYDOWN, WM_LBUTTONDOWN, WM_LBUTTONUP, WM_MOUSEMOVE, WM_MOUSEWHEEL,
-    WM_NCCALCSIZE, WM_NCHITTEST, WM_PAINT, WM_SETTINGCHANGE, WM_SIZE, WNDCLASSEXW, WS_MAXIMIZEBOX,
-    WS_MINIMIZEBOX, WS_POPUP, WS_SYSMENU, WS_THICKFRAME,
+use windows_sys::Win32::UI::Shell::{
+    Shell_NotifyIconW, NIF_ICON, NIF_MESSAGE, NIF_TIP, NIM_ADD, NIM_DELETE, NOTIFYICONDATAW,
 };
+use windows_sys::Win32::UI::WindowsAndMessaging::{
+    AppendMenuW, CreatePopupMenu, CreateWindowExW, DefWindowProcW, DestroyIcon, DestroyMenu,
+    DestroyWindow, DispatchMessageW, DrawIconEx, GetClientRect, GetCursorPos, GetMessageW,
+    GetSystemMetrics, GetWindowLongPtrW, IsZoomed, LoadCursorW, LoadImageW, PostMessageW,
+    PostQuitMessage, RegisterClassExW, RegisterWindowMessageW, SetForegroundWindow,
+    SetWindowLongPtrW, ShowWindow, TrackPopupMenu, TranslateMessage, CS_DBLCLKS, CS_HREDRAW,
+    CS_VREDRAW, DI_NORMAL, GWLP_USERDATA, HICON, HTBOTTOM, HTBOTTOMLEFT, HTBOTTOMRIGHT, HTCAPTION,
+    HTCLIENT, HTLEFT, HTRIGHT, HTTOP, HTTOPLEFT, HTTOPRIGHT, IDC_ARROW, IMAGE_ICON, LR_DEFAULTSIZE,
+    MF_STRING, MINMAXINFO, MSG, SIZE_MINIMIZED, SM_CXSCREEN, SM_CYSCREEN, SW_HIDE, SW_MAXIMIZE,
+    SW_MINIMIZE, SW_RESTORE, SW_SHOW, TPM_BOTTOMALIGN, TPM_LEFTALIGN, TPM_RIGHTBUTTON, WM_COMMAND,
+    WM_CONTEXTMENU, WM_DESTROY, WM_DPICHANGED, WM_ERASEBKGND, WM_GETMINMAXINFO, WM_KEYDOWN,
+    WM_LBUTTONDBLCLK, WM_LBUTTONDOWN, WM_LBUTTONUP, WM_MOUSEMOVE, WM_MOUSEWHEEL, WM_NCCALCSIZE,
+    WM_NCHITTEST, WM_NULL, WM_PAINT, WM_RBUTTONUP, WM_SETTINGCHANGE, WM_SIZE, WNDCLASSEXW,
+    WS_MAXIMIZEBOX, WS_MINIMIZEBOX, WS_POPUP, WS_SYSMENU, WS_THICKFRAME,
+};
+
+const WM_APP_TRAY: u32 = 0x8000 + 2;
+const TRAY_ICON_ID: u32 = 1;
+const IDM_TRAY_SHOW: usize = 1001;
+const IDM_TRAY_EXIT: usize = 1002;
 
 use crate::config::{AppConfig, CloseAction};
 use crate::core::mode::{ControlMode, FirmwarePreset};
 use crate::core::optimizer::{OptimizationGoal, OptimizationResult};
+use crate::core::updater::{apply_verified_file, UpdateManager, UpdateState};
 use crate::hardware::resources::{
     copy_to_clipboard, is_autostart_enabled, open_url, save_log_file_dialog,
     set_autostart_enabled, to_wide_null,
@@ -121,6 +133,8 @@ impl Drop for BackBuffer {
 struct AppState {
     hwnd: HWND,
     worker: HardwareWorker,
+    updater: UpdateManager,
+    apply_after_download: bool,
     cfg: AppConfig,
     config_path: PathBuf,
     tr: I18n,
@@ -144,11 +158,14 @@ struct AppState {
     input: InputState,
     dpi: u32,
     title_icon: HICON,
+    tray_active: bool,
+    taskbar_created_msg: u32,
     toast: Option<(String, Instant)>,
 }
 
 impl Drop for AppState {
     fn drop(&mut self) {
+        self.remove_tray_icon();
         if !self.title_icon.is_null() {
             unsafe {
                 DestroyIcon(self.title_icon);
@@ -167,6 +184,88 @@ fn load_scaled_icon(dpi: u32) -> HICON {
 }
 
 impl AppState {
+    fn add_tray_icon(&mut self) {
+        if self.hwnd.is_null() {
+            return;
+        }
+        unsafe {
+            let mut nid: NOTIFYICONDATAW = std::mem::zeroed();
+            nid.cbSize = std::mem::size_of::<NOTIFYICONDATAW>() as u32;
+            nid.hWnd = self.hwnd;
+            nid.uID = TRAY_ICON_ID;
+            nid.uFlags = NIF_ICON | NIF_MESSAGE | NIF_TIP;
+            nid.uCallbackMessage = WM_APP_TRAY;
+            nid.hIcon = self.title_icon;
+            let tip = to_wide_null("ASUS TUF Fan Control");
+            let n = tip.len().min(nid.szTip.len());
+            nid.szTip[..n].copy_from_slice(&tip[..n]);
+            if Shell_NotifyIconW(NIM_ADD, &nid) != 0 {
+                self.tray_active = true;
+            }
+        }
+    }
+
+    fn remove_tray_icon(&mut self) {
+        if !self.tray_active || self.hwnd.is_null() {
+            return;
+        }
+        unsafe {
+            let mut nid: NOTIFYICONDATAW = std::mem::zeroed();
+            nid.cbSize = std::mem::size_of::<NOTIFYICONDATAW>() as u32;
+            nid.hWnd = self.hwnd;
+            nid.uID = TRAY_ICON_ID;
+            Shell_NotifyIconW(NIM_DELETE, &nid);
+        }
+        self.tray_active = false;
+    }
+
+    fn hide_to_tray(&mut self) {
+        if !self.tray_active {
+            self.add_tray_icon();
+        }
+        unsafe {
+            ShowWindow(self.hwnd, SW_HIDE);
+            SetProcessWorkingSetSize(GetCurrentProcess(), usize::MAX, usize::MAX);
+        }
+    }
+
+    fn restore_from_tray(&mut self) {
+        unsafe {
+            ShowWindow(self.hwnd, SW_SHOW);
+            ShowWindow(self.hwnd, SW_RESTORE);
+            SetForegroundWindow(self.hwnd);
+            InvalidateRect(self.hwnd, std::ptr::null(), 0);
+        }
+    }
+
+    fn show_tray_menu(&self) {
+        unsafe {
+            let hmenu = CreatePopupMenu();
+            if hmenu.is_null() {
+                return;
+            }
+            let lbl_show = to_wide_null(&self.tr.tray_show_gui);
+            let lbl_exit = to_wide_null(&self.tr.tray_exit);
+            AppendMenuW(hmenu, MF_STRING, IDM_TRAY_SHOW, lbl_show.as_ptr());
+            AppendMenuW(hmenu, MF_STRING, IDM_TRAY_EXIT, lbl_exit.as_ptr());
+
+            let mut pt = POINT { x: 0, y: 0 };
+            GetCursorPos(&mut pt);
+            SetForegroundWindow(self.hwnd);
+            TrackPopupMenu(
+                hmenu,
+                TPM_RIGHTBUTTON | TPM_BOTTOMALIGN | TPM_LEFTALIGN,
+                pt.x,
+                pt.y,
+                0,
+                self.hwnd,
+                std::ptr::null(),
+            );
+            PostMessageW(self.hwnd, WM_NULL, 0, 0);
+            DestroyMenu(hmenu);
+        }
+    }
+
     fn scale(&self) -> f32 {
         self.dpi as f32 / 96.0
     }
@@ -246,6 +345,7 @@ impl AppState {
 
         let mut close_req = false;
         let mut force_exit_req = false;
+        let mut hide_to_tray_req = false;
         let mut min_req = false;
         let mut max_toggle_req = false;
         let mut save_cfg_after = false;
@@ -254,6 +354,23 @@ impl AppState {
             let guard = self.worker.shared.lock().unwrap();
             guard.snapshot.clone()
         };
+        let update_state = self.updater.snapshot();
+        if self.apply_after_download {
+            if let UpdateState::StagedReady(meta) = &update_state {
+                self.apply_after_download = false;
+                self.worker.post_preset(self.cfg.hardware.default_preset);
+                std::thread::sleep(Duration::from_millis(180));
+                if apply_verified_file(std::path::Path::new(&meta.file_path), meta.is_installer).is_ok()
+                {
+                    unsafe {
+                        DestroyWindow(self.hwnd);
+                    }
+                    return;
+                }
+            } else if matches!(update_state, UpdateState::Error(_)) {
+                self.apply_after_download = false;
+            }
+        }
 
         let mut pending_monitor = MonitorAction::None;
         let mut pending_cores = CoresAction::None;
@@ -392,10 +509,20 @@ impl AppState {
                 MainPage::Curve,
                 MainPage::Settings,
             ];
+            let has_update_dot = matches!(
+                update_state,
+                UpdateState::Available(_) | UpdateState::StagedReady(_)
+            );
             for (i, page) in pages.iter().enumerate() {
                 let tr_rect = RectF::new(12.0 + i as f32 * 84.0, nav_y + 2.0, 80.0, nav_h - 3.0);
                 if ui.underline_tab(tr_rect, page.label(&self.tr), self.page == *page) {
                     self.page = *page;
+                }
+                if *page == MainPage::Settings && has_update_dot {
+                    ui.fill_rect(
+                        RectF::new(tr_rect.right() - 12.0, tr_rect.y + 8.0, 6.0, 6.0),
+                        pal.accent,
+                    );
                 }
             }
 
@@ -510,6 +637,7 @@ impl AppState {
                         &mut self.cfg,
                         &self.config_path,
                         &guard.snapshot,
+                        &update_state,
                         &guard.logs,
                         &mut self.log_scroll,
                         &mut self.log_sel,
@@ -577,7 +705,7 @@ impl AppState {
                         save_cfg_after = true;
                     }
                     self.show_close_modal = false;
-                    min_req = true;
+                    hide_to_tray_req = true;
                 }
                 if ui.button(exit_r, &self.tr.dlg_btn_exit, false, None) {
                     if self.modal_dont_ask {
@@ -787,6 +915,50 @@ impl AppState {
             SettingsAction::OpenUrl(url) => {
                 open_url(self.hwnd, url);
             }
+            SettingsAction::CheckForUpdate => {
+                let hwnd_num = self.hwnd as usize;
+                self.updater.check_async(
+                    self.cfg.hardware.auto_update_enabled,
+                    0,
+                    move || unsafe {
+                        windows_sys::Win32::UI::WindowsAndMessaging::PostMessageW(
+                            hwnd_num as *mut _,
+                            WM_APP_TELEMETRY,
+                            0,
+                            0,
+                        );
+                    },
+                );
+                self.request_redraw();
+            }
+            SettingsAction::DownloadUpdateNow(info) => {
+                self.apply_after_download = true;
+                let hwnd_num = self.hwnd as usize;
+                self.updater.download_and_stage_async(info, move || unsafe {
+                    windows_sys::Win32::UI::WindowsAndMessaging::PostMessageW(
+                        hwnd_num as *mut _,
+                        WM_APP_TELEMETRY,
+                        0,
+                        0,
+                    );
+                });
+                self.request_redraw();
+            }
+            SettingsAction::ApplyStagedNow(meta) => {
+                self.worker.post_preset(self.cfg.hardware.default_preset);
+                std::thread::sleep(Duration::from_millis(180));
+                match apply_verified_file(std::path::Path::new(&meta.file_path), meta.is_installer)
+                {
+                    Ok(()) => {
+                        force_exit_req = true;
+                    }
+                    Err(e) => {
+                        self.worker.push_log(format!("应用更新失败: {e}"));
+                        self.set_toast(e);
+                        self.request_redraw();
+                    }
+                }
+            }
         }
 
         if save_cfg_after {
@@ -794,9 +966,12 @@ impl AppState {
         }
 
         if force_exit_req {
+            self.remove_tray_icon();
             unsafe {
                 DestroyWindow(self.hwnd);
             }
+        } else if hide_to_tray_req {
+            self.hide_to_tray();
         } else if close_req {
             match self.cfg.ui.close_action {
                 CloseAction::Ask => {
@@ -805,11 +980,10 @@ impl AppState {
                     self.request_redraw();
                 }
                 CloseAction::Minimize => {
-                    unsafe {
-                        ShowWindow(self.hwnd, SW_MINIMIZE);
-                    }
+                    self.hide_to_tray();
                 }
                 CloseAction::Exit => {
+                    self.remove_tray_icon();
                     unsafe {
                         DestroyWindow(self.hwnd);
                     }
@@ -928,9 +1102,24 @@ pub fn run_native_window(cfg: AppConfig, config_path: PathBuf, mock_mode: bool) 
     let worker = HardwareWorker::start(cfg.clone(), mock_mode);
     worker.attach_hwnd(hwnd as usize);
 
+    let updater = UpdateManager::new();
+    if !mock_mode && cfg.hardware.check_updates_on_startup {
+        let hwnd_num = hwnd as usize;
+        updater.check_async(cfg.hardware.auto_update_enabled, 10, move || unsafe {
+            windows_sys::Win32::UI::WindowsAndMessaging::PostMessageW(
+                hwnd_num as *mut _,
+                WM_APP_TELEMETRY,
+                0,
+                0,
+            );
+        });
+    }
+
     let state = Box::new(AppState {
         hwnd,
         worker,
+        updater,
+        apply_after_download: false,
         cfg,
         config_path,
         tr,
@@ -954,12 +1143,17 @@ pub fn run_native_window(cfg: AppConfig, config_path: PathBuf, mock_mode: bool) 
         input: InputState::default(),
         dpi,
         title_icon: load_scaled_icon(dpi),
+        tray_active: false,
+        taskbar_created_msg: unsafe {
+            RegisterWindowMessageW(to_wide_null("TaskbarCreated").as_ptr())
+        },
         toast: None,
     });
 
     let state_ptr = Box::into_raw(state);
     unsafe {
         SetWindowLongPtrW(hwnd, GWLP_USERDATA, state_ptr as isize);
+        (*state_ptr).add_tray_icon();
         ShowWindow(hwnd, SW_SHOW);
         InvalidateRect(hwnd, std::ptr::null(), 0);
     }
@@ -1155,6 +1349,29 @@ unsafe extern "system" fn wnd_proc(
             InvalidateRect(hwnd, std::ptr::null(), 0);
             0
         }
+        WM_APP_TRAY => {
+            if let Some(st) = get_state(hwnd) {
+                let ev = (lparam as u32) & 0xFFFF;
+                if ev == WM_LBUTTONUP || ev == WM_LBUTTONDBLCLK {
+                    st.restore_from_tray();
+                } else if ev == WM_RBUTTONUP || ev == WM_CONTEXTMENU {
+                    st.show_tray_menu();
+                }
+            }
+            0
+        }
+        WM_COMMAND => {
+            let id = wparam & 0xFFFF;
+            if let Some(st) = get_state(hwnd) {
+                if id == IDM_TRAY_SHOW {
+                    st.restore_from_tray();
+                } else if id == IDM_TRAY_EXIT {
+                    st.remove_tray_icon();
+                    DestroyWindow(hwnd);
+                }
+            }
+            0
+        }
         WM_PAINT => {
             let mut ps: PAINTSTRUCT = std::mem::zeroed();
             let hdc = BeginPaint(hwnd, &mut ps);
@@ -1167,9 +1384,21 @@ unsafe extern "system" fn wnd_proc(
             0
         }
         WM_DESTROY => {
+            if let Some(st) = get_state(hwnd) {
+                st.remove_tray_icon();
+            }
             PostQuitMessage(0);
             0
         }
-        _ => DefWindowProcW(hwnd, msg, wparam, lparam),
+        _ => {
+            if let Some(st) = get_state(hwnd) {
+                if st.taskbar_created_msg != 0 && msg == st.taskbar_created_msg {
+                    st.tray_active = false;
+                    st.add_tray_icon();
+                    return 0;
+                }
+            }
+            DefWindowProcW(hwnd, msg, wparam, lparam)
+        }
     }
 }

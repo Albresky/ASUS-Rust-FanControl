@@ -3,6 +3,7 @@ use std::path::Path;
 
 use crate::config::{AppConfig, CloseAction, TempSource, ThemeMode};
 use crate::core::telemetry::TelemetrySnapshot;
+use crate::core::updater::{ReleaseInfo, StagedUpdateMeta, UpdateState};
 use crate::i18n::{I18n, Language};
 use crate::ui::canvas::{RectF, TextAlign, UiCtx};
 use crate::ui::theme::Color;
@@ -39,6 +40,9 @@ pub enum SettingsAction {
     ClearLogs,
     ToggleAutoStart(bool),
     OpenUrl(&'static str),
+    CheckForUpdate,
+    DownloadUpdateNow(ReleaseInfo),
+    ApplyStagedNow(StagedUpdateMeta),
 }
 
 #[allow(clippy::too_many_arguments)]
@@ -49,6 +53,7 @@ pub fn render_settings_view(
     cfg: &mut AppConfig,
     config_path: &Path,
     snap: &TelemetrySnapshot,
+    update_state: &UpdateState,
     logs: &VecDeque<String>,
     log_scroll: &mut usize,
     log_sel: &mut Option<(usize, usize)>,
@@ -702,7 +707,90 @@ pub fn render_settings_view(
                 TextAlign::Left,
             );
 
-            y += 134.0;
+            y += 126.0;
+
+            // Software Update Box (Mode 1: prompt-then-update, Mode 2: auto-stage for next launch)
+            let upd_r = RectF::new(inner.x, y, inner.w, 62.0);
+            ui.fill_rect(upd_r, ui.pal.bg_inset);
+            ui.stroke_rect(upd_r, ui.pal.border);
+            let ux = upd_r.x + 14.0;
+            let uy1 = upd_r.y + 6.0;
+            let uy2 = upd_r.y + 33.0;
+
+            ui.text(
+                RectF::new(ux, uy1, 86.0, 22.0),
+                &tr.lbl_software_update,
+                9,
+                false,
+                ui.pal.text_muted,
+                TextAlign::Left,
+            );
+            let chk_w = (upd_r.w - 136.0).max(200.0);
+            if ui.checkbox(
+                RectF::new(ux + 90.0, uy1, chk_w, 22.0),
+                &tr.chk_auto_update,
+                &mut cfg.hardware.auto_update_enabled,
+            ) {
+                action = SettingsAction::ConfigChanged { force_curve: false };
+            }
+            ui.help_icon(upd_r.right() - 28.0, uy1 + 3.0, &tr.tip_auto_update);
+
+            let (status_str, status_col) = match update_state {
+                UpdateState::Idle => (format!("v{}", env!("CARGO_PKG_VERSION")), ui.pal.text_muted),
+                UpdateState::Checking => (tr.upd_checking.clone(), ui.pal.text_secondary),
+                UpdateState::UpToDate => (tr.upd_up_to_date.clone(), ui.pal.ok),
+                UpdateState::Available(info) => (
+                    format!("{}: {}", tr.upd_available, info.version),
+                    ui.pal.accent,
+                ),
+                UpdateState::Downloading {
+                    version,
+                    progress_pct,
+                } => (
+                    format!("{} {} ({}%)", tr.upd_downloading, version, progress_pct),
+                    ui.pal.accent,
+                ),
+                UpdateState::StagedReady(meta) => (
+                    format!("{} {}", meta.version, tr.upd_staged_ready),
+                    ui.pal.ok,
+                ),
+                UpdateState::Error(err) => (format!("{}: {}", tr.upd_failed, err), ui.pal.crit),
+            };
+            ui.text(
+                RectF::new(ux + 90.0, uy2, (upd_r.w - 230.0).max(160.0), 22.0),
+                &status_str,
+                8,
+                matches!(
+                    update_state,
+                    UpdateState::Available(_) | UpdateState::StagedReady(_)
+                ),
+                status_col,
+                TextAlign::Left,
+            );
+
+            let btn_r = RectF::new(upd_r.right() - 116.0, uy2 - 1.0, 104.0, 23.0);
+            match update_state {
+                UpdateState::Available(info) => {
+                    if ui.button(btn_r, &tr.btn_update_now, true, Some(ui.pal.accent)) {
+                        action = SettingsAction::DownloadUpdateNow(info.clone());
+                    }
+                }
+                UpdateState::StagedReady(meta) => {
+                    if ui.button(btn_r, &tr.btn_restart_update, true, Some(ui.pal.ok)) {
+                        action = SettingsAction::ApplyStagedNow(meta.clone());
+                    }
+                }
+                UpdateState::Checking | UpdateState::Downloading { .. } => {
+                    let _ = ui.button(btn_r, &tr.btn_check_update, false, None);
+                }
+                _ => {
+                    if ui.button(btn_r, &tr.btn_check_update, false, None) {
+                        action = SettingsAction::CheckForUpdate;
+                    }
+                }
+            }
+
+            y += 72.0;
 
             // Change Log section (wrapped + mouse wheel & draggable scrollbar)
             ui.text(RectF::new(inner.x, y, 220.0, 18.0), &tr.lbl_changelog, 9, false, ui.pal.text_muted, TextAlign::Left);
