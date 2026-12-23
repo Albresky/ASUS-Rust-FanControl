@@ -1,5 +1,11 @@
 # Changelog
 
+## v0.2.4 (2026-12-24)
+- Added Inno Setup 6 Windows Installer (`setup-x86_64.exe`) with `Program Files` install, shortcuts, optional UAC-free auto-start task, silent upgrade support, and clean uninstall task removal, alongside the standalone portable executable (`portable-x86_64.exe`)
+- Added zero-dependency WinHTTP + pure-Rust SHA-256 dual-mode auto-updater verifying `SHA256SUMS.txt` directly from GitHub Releases: prompts before updating by default, or stages verified updates silently for next-launch apply when Auto-Update is enabled in Settings → About
+- Added native Win32 System Tray support (`Shell_NotifyIconW`): closing to tray hides the window from the taskbar into the notification area with left-click restore, right-click `Show GUI` / `Exit` menu, and automatic `TaskbarCreated` recovery
+- Shortened Per-Core monitor section headings (`Core Spread` / `Thermal Envelope` / `Core Heatmap` / `Core Bars`) to prevent truncation
+
 ## v0.2.3 (2026-12-24)
 - Added dedicated Per-Core thermal monitoring view featuring a dual-layer linked layout (Upper Envelope Band + Lower Heatmap / Live Bars) to eliminate spaghetti-chart clutter
 - Added top diagnostic summary strip showing live maximum core spread `ΔT (C#)` (amber alert at ≥10°C), core median temperature, and transparent `EC+Load Est` source badge with `?` tooltip

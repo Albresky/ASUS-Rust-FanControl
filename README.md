@@ -6,7 +6,7 @@
     <img src="https://img.shields.io/badge/Rust-1.100%2B-orange?logo=rust" alt="Rust" />
     <img src="https://img.shields.io/badge/Platform-Windows%20x64-0078D6?logo=windows" alt="Windows x64" />
     <img src="https://img.shields.io/badge/RAM-~4.5%20MB-22C55E" alt="RAM" />
-    <img src="https://img.shields.io/badge/Version-v0.2.3-E58E1A" alt="Version" />
+    <img src="https://img.shields.io/badge/Version-v0.2.4-E58E1A" alt="Version" />
     <a href="https://github.com/Albresky"><img src="https://img.shields.io/badge/Author-Albresky-2D5BE3?logo=github" alt="Author Albresky" /></a>
   </p>
 </div>
@@ -48,6 +48,7 @@
 - **两套完整温控方案**：支持 **CPU+GPU 联动** 与 **CPU / GPU 独立双通道** 温控曲线，支持图表直接拖拽节点、滑动平均滤波、降温迟滞、非对称斜率限制、写入死区与高温 Fail-Safe 强制满转保护
 - **智能温控曲线寻优**：内置 30 秒风扇硬件扫频标定（起转死区 / 峰值转速 / 声学拐点）+ 日常无感热学画像（空载底温 / P90 高载 / 功耗负载），通过启发式多目标算法一键生成静音 / 均衡 / 低温最优曲线并支持新旧曲线对比
 - **高精度实时温度示波器与多核热力监控**：抗锯齿细折线、多档时间窗、悬停十字准星与 0s 端点跟随；新增独立「多核热力」双层联动页面（Min–Max 包络带 + 绝对温度/相对温差热力矩阵 + 实时峰值微条 + 核心温差 ΔT 诊断）
+- **标准安装包、系统托盘与双模式自动更新**：提供 Inno Setup 安装包与绿色单文件双形态；支持关闭隐藏至系统托盘（右键 `显示 GUI / 退出`）；内置零依赖 WinHTTP + SHA-256 自动更新器（支持提示手动更新与后台静默暂存、下次启动自动替换）
 ---
 
 ## 适配硬件与底层原理
