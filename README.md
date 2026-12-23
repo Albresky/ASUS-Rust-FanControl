@@ -58,16 +58,6 @@
 </table>
 ---
 
-## 适配硬件与底层原理
-
-- **已实机验证机型**：ASUS TUF Gaming F15 (`FX506HM`，i7-11800H + RTX 3060)
-- **底层接口**：
-  - `\\.\ATKACPI` (`IOCTL 0x0022240C`)：读取风扇转速并切换 BIOS/EC 性能预设
-  - `AsusWinIO64.dll`（内嵌，启动时通过内嵌 `PsExec64.exe` 自动提权至 `SYSTEM`）：接管 EC PWM 占空比实现 0–100% 手动与曲线调速
-  - `nvml.dll`：优先读取 NVIDIA GPU 核心温度、实时功耗与硬件型号
-
----
-
 ## 项目结构
 
 ```text

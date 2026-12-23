@@ -59,16 +59,6 @@
 
 ---
 
-## Supported Hardware & Architecture
-
-- **Verified Hardware**: ASUS TUF Gaming F15 (`FX506HM`, i7-11800H + RTX 3060)
-- **Low-Level Interfaces**:
-  - `\\.\ATKACPI` (`IOCTL 0x0022240C`): Reads fan RPM and switches BIOS/EC performance presets
-  - `AsusWinIO64.dll` (embedded, auto-elevated to `SYSTEM` via embedded `PsExec64.exe`): Takes over EC PWM duty for 0–100% manual and curve control
-  - `nvml.dll`: Reads NVIDIA GPU core temperature, real-time power draw, and device model name directly
-
----
-
 ## Project Structure
 
 ```text
