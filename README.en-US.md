@@ -26,31 +26,31 @@
 <table width="100%">
   <tr>
     <td width="50%" align="center" valign="top">
-      <img src="images/monitor.png" alt="Real-time Monitor and Dynamic Scheduler" width="100%" />
+      <img src="assets/images/monitor.png" alt="Real-time Monitor and Dynamic Scheduler" width="100%" />
       <br />
       <sub><b>Monitor &amp; Operating Modes</b>: Live CPU/GPU RPM &amp; oscilloscope trend; mutually exclusive 4-mode authority (EC Preset / Manual PWM / Fan Curve / 7-node Dynamic Scheduler)</sub>
     </td>
     <td width="50%" align="center" valign="top">
-      <img src="images/cores.png" alt="Per-Core Thermal Monitor" width="100%" />
+      <img src="assets/images/cores.png" alt="Per-Core Thermal Monitor" width="100%" />
       <br />
       <sub><b>Per-Core Monitor</b>: Min–Max thermal envelope + per-core heatmap (Abs °C / Delta ΔT) &amp; peak-hold bars with synced crosshair and click-to-lock focus</sub>
     </td>
   </tr>
   <tr>
     <td width="50%" align="center" valign="top">
-      <img src="images/curve.png" alt="Fan Curve Editor" width="100%" />
+      <img src="assets/images/curve.png" alt="Fan Curve Editor" width="100%" />
       <br />
       <sub><b>Fan Curve · Manual Editor</b>: Linked or independent CPU/GPU curves, direct point dragging, live operating point readout, and 3 quick presets</sub>
     </td>
     <td width="50%" align="center" valign="top">
-      <img src="images/smart_optimizer.png" alt="Smart Curve Optimizer" width="100%" />
+      <img src="assets/images/smart_optimizer.png" alt="Smart Curve Optimizer" width="100%" />
       <br />
       <sub><b>Fan Curve · Smart Optimizer</b>: 30s hardware sweep calibration + passive thermal profiling with heuristic Quiet / Balanced / Cool curve search and overlay diff</sub>
     </td>
   </tr>
   <tr>
     <td colspan="2" align="center" valign="top">
-      <img src="images/settings.png" alt="Curve Algorithm and Safety Settings" width="50%" />
+      <img src="assets/images/settings.png" alt="Curve Algorithm and Safety Settings" width="50%" />
       <br />
       <sub><b>Curve &amp; Safety Settings</b>: Smoothing, hysteresis, asymmetric slew rates, write deadband, PWM clamp, thermal fail-safe, and EC auto-restore on exit; includes System Tray, dual-mode auto-updater, and zh-CN / en-US UI</sub>
     </td>
@@ -69,9 +69,10 @@ ASUS-Rust-FanControl/
 ├── CHANGELOG.zh-CN.md          # Simplified Chinese changelog
 ├── CHANGELOG.en-US.md          # English changelog
 ├── 3rdparty/                   # Third-party hardware binaries (AsusWinIO64 / PsExec64)
-├── assets/                     # Editable vector logo (logo.svg), multi-size fan.ico, and manifest
+├── assets/                     # Editable vector logo (logo.svg), multi-size fan.ico, manifest, and README screenshots (images/)
+├── doc/                        # Hardware support & low-level architecture notes
 ├── i18n/                       # Localization dictionaries (zh-CN.toml / en-US.toml)
-├── images/                     # README preview screenshots
+├── installer/                  # Inno Setup 6 installer script (setup.iss)
 └── src/
     ├── main.rs                 # Entry point, single-instance lock, and SYSTEM auto-elevation
     ├── config/                 # TOML configuration model, validation, and persistence

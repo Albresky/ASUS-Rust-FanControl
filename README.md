@@ -26,31 +26,31 @@
 <table width="100%">
   <tr>
     <td width="50%" align="center" valign="top">
-      <img src="images/monitor.png" alt="实时监控与动态调度" width="100%" />
+      <img src="assets/images/monitor.png" alt="实时监控与动态调度" width="100%" />
       <br />
       <sub><b>监控与操作模式</b>：实时 CPU/GPU 转速与示波器趋势；互斥四选一控制权（固件预设 / 手动 PWM / 温控曲线 / 7 节点动态调度）</sub>
     </td>
     <td width="50%" align="center" valign="top">
-      <img src="images/cores.png" alt="多核热力监控" width="100%" />
+      <img src="assets/images/cores.png" alt="多核热力监控" width="100%" />
       <br />
       <sub><b>多核热力</b>：Min–Max 温度包络带 + 每核热力矩阵（绝对温度 / 相对温差 ΔT）与峰值微条，支持双图联动与点击锁核</sub>
     </td>
   </tr>
   <tr>
     <td width="50%" align="center" valign="top">
-      <img src="images/curve.png" alt="温控曲线手动编辑" width="100%" />
+      <img src="assets/images/curve.png" alt="温控曲线手动编辑" width="100%" />
       <br />
       <sub><b>温控曲线 · 手动编辑</b>：支持 CPU+GPU 联动或独立双通道、图表直接拖拽节点、实时工作点标注与三档快捷预设</sub>
     </td>
     <td width="50%" align="center" valign="top">
-      <img src="images/smart_optimizer.png" alt="温控曲线智能寻优" width="100%" />
+      <img src="assets/images/smart_optimizer.png" alt="温控曲线智能寻优" width="100%" />
       <br />
       <sub><b>温控曲线 · 智能寻优</b>：30s 风扇扫频标定 + 日常热学画像，启发式搜索静音 / 均衡 / 低温最优曲线并叠加对比</sub>
     </td>
   </tr>
   <tr>
     <td colspan="2" align="center" valign="top">
-      <img src="images/settings.png" alt="温控算法与安全保护设置" width="50%" />
+      <img src="assets/images/settings.png" alt="温控算法与安全保护设置" width="50%" />
       <br />
       <sub><b>温控与安全设置</b>：滑动平滑、降温迟滞、非对称升降斜率、写入死区、占空比限幅、高温 Fail-Safe 满转与退出恢复 EC 自动控制；支持系统托盘驻留、双模式自动更新与中英双语</sub>
     </td>
@@ -68,9 +68,10 @@ ASUS-Rust-FanControl/
 ├── CHANGELOG.zh-CN.md          # 中文更新日志
 ├── CHANGELOG.en-US.md          # 英文更新日志
 ├── 3rdparty/                   # 第三方硬件底层组件（AsusWinIO64 / PsExec64）
-├── assets/                     # 可编辑矢量徽标 (logo.svg)、多尺寸 fan.ico 与 manifest
+├── assets/                     # 可编辑矢量徽标 (logo.svg)、多尺寸 fan.ico、manifest 与 README 截图 (images/)
+├── doc/                        # 硬件适配与底层架构文档
 ├── i18n/                       # 多语言翻译资源 (zh-CN.toml / en-US.toml)
-├── images/                     # README 预览截图
+├── installer/                  # Inno Setup 6 安装包脚本 (setup.iss)
 └── src/
     ├── main.rs                 # 入口、单实例互斥锁与 SYSTEM 自动提权
     ├── config/                 # TOML 配置模型、边界校验与持久化
