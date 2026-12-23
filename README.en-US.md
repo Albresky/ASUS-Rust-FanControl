@@ -21,34 +21,41 @@
 
 ---
 
-## Screenshots
+## Features
 
 <table width="100%">
   <tr>
-    <td width="50%" align="center">
-      <img src="images/monitor.png" alt="Real-time Monitor & Operating Modes" width="100%" />
+    <td width="50%" align="center" valign="top">
+      <img src="images/monitor.png" alt="Real-time Monitor and Dynamic Scheduler" width="100%" />
       <br />
-      <sub>Real-time Monitor & Mutually Exclusive Operating Modes</sub>
+      <sub><b>Monitor &amp; Operating Modes</b>: Live CPU/GPU RPM &amp; oscilloscope trend; mutually exclusive 4-mode authority (EC Preset / Manual PWM / Fan Curve / 7-node Dynamic Scheduler)</sub>
     </td>
-    <td width="50%" align="center">
-      <img src="images/curve.png" alt="Interactive Fan Curve Editor" width="100%" />
+    <td width="50%" align="center" valign="top">
+      <img src="images/cores.png" alt="Per-Core Thermal Monitor" width="100%" />
       <br />
-      <sub>Interactive Fan Curve Editor</sub>
+      <sub><b>Per-Core Monitor</b>: Min–Max thermal envelope + per-core heatmap (Abs °C / Delta ΔT) &amp; peak-hold bars with synced crosshair and click-to-lock focus</sub>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" align="center" valign="top">
+      <img src="images/curve.png" alt="Fan Curve Editor" width="100%" />
+      <br />
+      <sub><b>Fan Curve · Manual Editor</b>: Linked or independent CPU/GPU curves, direct point dragging, live operating point readout, and 3 quick presets</sub>
+    </td>
+    <td width="50%" align="center" valign="top">
+      <img src="images/smart_optimizer.png" alt="Smart Curve Optimizer" width="100%" />
+      <br />
+      <sub><b>Fan Curve · Smart Optimizer</b>: 30s hardware sweep calibration + passive thermal profiling with heuristic Quiet / Balanced / Cool curve search and overlay diff</sub>
+    </td>
+  </tr>
+  <tr>
+    <td colspan="2" align="center" valign="top">
+      <img src="images/settings.png" alt="Curve Algorithm and Safety Settings" width="50%" />
+      <br />
+      <sub><b>Curve &amp; Safety Settings</b>: Smoothing, hysteresis, asymmetric slew rates, write deadband, PWM clamp, thermal fail-safe, and EC auto-restore on exit; includes System Tray, dual-mode auto-updater, and zh-CN / en-US UI</sub>
     </td>
   </tr>
 </table>
-
----
-
-## Key Features
-
-- **Ultra-Lightweight**: Pure native Rust + Win32 + GDI/GDI+ double-buffered rendering using only **~4.5 MB** RAM, with zero OpenGL driver overhead, no dGPU wakeups, and a **<3 MB** standalone binary
-- **Mutually Exclusive Fan Control**: Clean 4-way switch between **EC Preset** (Silent / Performance / Turbo), **Manual PWM**, **Fan Curve**, and **Dynamic Scheduler** to prevent firmware and software conflicts
-- **Multi-Threaded Dynamic Thermal Scheduler**: Dedicated router thread tracks CPU/GPU temps, `dT/dt`, CPU load, and GPU power to smoothly cross-fade across 7 thermal regime nodes with 95°C thermal-wall saturation clamping (25.1% lower frequency-weighted loss across 10 real-world workloads)
-- **Dual Curve Control Schemes**: Supports both **CPU+GPU Linked** and **CPU / GPU Independent** fan curves with direct node dragging, rolling-average smoothing, downward hysteresis, asymmetric slew-rate limiting, EC write deadband, and thermal fail-safe override
-- **Smart Curve Optimizer**: Combines automated 30s fan hardware sweep calibration (spin-up deadband / max RPM / acoustic knee) with passive online thermal profiling (idle floor / P90 load / power draw) and heuristic multi-objective search with live curve comparison
-- **Thermal Oscilloscope & Per-Core Monitor**: Anti-aliased thin traces, multi-range time windows, hover crosshair readout, and live 0s edge tracking, plus a dedicated dual-layer Per-Core view (Min–Max Envelope Band + Abs/Delta Heatmap + Live Peak-Hold Bars + ΔT spread diagnostic)
-- **Installer, System Tray & Dual-Mode Auto-Updater**: Ships both Inno Setup installer and standalone portable binary; closes cleanly into the Windows System Tray (`Show GUI` / `Exit`); zero-dependency WinHTTP + SHA-256 updater supporting both prompt-on-update and silent next-launch staging
 
 ---
 

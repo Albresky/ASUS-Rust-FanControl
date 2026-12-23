@@ -21,34 +21,41 @@
 
 ---
 
-## 界面预览
+## 功能
 
 <table width="100%">
   <tr>
-    <td width="50%" align="center">
-      <img src="images/monitor.png" alt="实时监控与模式切换" width="100%" />
+    <td width="50%" align="center" valign="top">
+      <img src="images/monitor.png" alt="实时监控与动态调度" width="100%" />
       <br />
-      <sub>实时监控与互斥操作模式</sub>
+      <sub><b>监控与操作模式</b>：实时 CPU/GPU 转速与示波器趋势；互斥四选一控制权（固件预设 / 手动 PWM / 温控曲线 / 7 节点动态调度）</sub>
     </td>
-    <td width="50%" align="center">
-      <img src="images/curve.png" alt="交互式温控曲线编辑器" width="100%" />
+    <td width="50%" align="center" valign="top">
+      <img src="images/cores.png" alt="多核热力监控" width="100%" />
       <br />
-      <sub>交互式温控曲线编辑器</sub>
+      <sub><b>多核热力</b>：Min–Max 温度包络带 + 每核热力矩阵（绝对温度 / 相对温差 ΔT）与峰值微条，支持双图联动与点击锁核</sub>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" align="center" valign="top">
+      <img src="images/curve.png" alt="温控曲线手动编辑" width="100%" />
+      <br />
+      <sub><b>温控曲线 · 手动编辑</b>：支持 CPU+GPU 联动或独立双通道、图表直接拖拽节点、实时工作点标注与三档快捷预设</sub>
+    </td>
+    <td width="50%" align="center" valign="top">
+      <img src="images/smart_optimizer.png" alt="温控曲线智能寻优" width="100%" />
+      <br />
+      <sub><b>温控曲线 · 智能寻优</b>：30s 风扇扫频标定 + 日常热学画像，启发式搜索静音 / 均衡 / 低温最优曲线并叠加对比</sub>
+    </td>
+  </tr>
+  <tr>
+    <td colspan="2" align="center" valign="top">
+      <img src="images/settings.png" alt="温控算法与安全保护设置" width="50%" />
+      <br />
+      <sub><b>温控与安全设置</b>：滑动平滑、降温迟滞、非对称升降斜率、写入死区、占空比限幅、高温 Fail-Safe 满转与退出恢复 EC 自动控制；支持系统托盘驻留、双模式自动更新与中英双语</sub>
     </td>
   </tr>
 </table>
-
----
-
-## 核心特性
-
-- **极致轻量**：纯原生 Rust + Win32 + GDI/GDI+ 双缓冲渲染，内存仅占 **4.5 MB**，不加载 OpenGL 驱动、不唤醒独显 **3 MB**
-- **互斥四选一风扇控制权**：在「固件预设（安静 / 性能 / 增强）」、「手动控制」、「温控曲线」与「动态调度」之间严格互斥切换，杜绝 EC 与软件策略冲突
-- **多线程动态温度调度器**：独立路由线程实时感知 CPU/GPU 温度、温升斜率、负载与 GPU 功耗，在 7 个工况节点（静默待机 / 突刺吸收 / CPU 持续 / GPU 主导 / 双烤协同 / 余热卸载 / 安全保护）间无扰动平滑切换，内置热墙饱和抑制，10 场景实测综合收益提升 25.1%
-- **两套完整温控方案**：支持 **CPU+GPU 联动** 与 **CPU / GPU 独立双通道** 温控曲线，支持图表直接拖拽节点、滑动平均滤波、降温迟滞、非对称斜率限制、写入死区与高温 Fail-Safe 强制满转保护
-- **智能温控曲线寻优**：内置 30 秒风扇硬件扫频标定（起转死区 / 峰值转速 / 声学拐点）+ 日常无感热学画像（空载底温 / P90 高载 / 功耗负载），通过启发式多目标算法一键生成静音 / 均衡 / 低温最优曲线并支持新旧曲线对比
-- **高精度实时温度示波器与多核热力监控**：抗锯齿细折线、多档时间窗、悬停十字准星与 0s 端点跟随；新增独立「多核热力」双层联动页面（Min–Max 包络带 + 绝对温度/相对温差热力矩阵 + 实时峰值微条 + 核心温差 ΔT 诊断）
-- **标准安装包、系统托盘与双模式自动更新**：提供 Inno Setup 安装包与绿色单文件双形态；支持关闭隐藏至系统托盘（右键 `显示 GUI / 退出`）；内置零依赖 WinHTTP + SHA-256 自动更新器（支持提示手动更新与后台静默暂存、下次启动自动替换）
 ---
 
 ## 适配硬件与底层原理
