@@ -20,6 +20,14 @@ fn main() {
     let config_path = AppConfig::default_config_path();
     let cfg = AppConfig::load_or_default(&config_path);
 
+    // Clean leftover .old binary from previous portable update, and apply any staged auto-update
+    if !mock_mode {
+        core::updater::cleanup_old_binary();
+        if cfg.hardware.auto_update_enabled && core::updater::apply_staged_update_on_startup() {
+            return;
+        }
+    }
+
     // Relaunch as SYSTEM via embedded PsExec64 so AsusWinIO64.dll can access \\.\AsusSAIO
     if !mock_mode
         && cfg.hardware.auto_elevate_system

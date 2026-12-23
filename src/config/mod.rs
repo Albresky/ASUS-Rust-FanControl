@@ -141,6 +141,8 @@ pub struct HardwareConfig {
     pub manual_gpu_pct: u8,
     pub default_preset: FirmwarePreset,
     pub dynamic_profile: DynamicProfile,
+    pub check_updates_on_startup: bool,
+    pub auto_update_enabled: bool,
 }
 
 impl Default for HardwareConfig {
@@ -155,6 +157,8 @@ impl Default for HardwareConfig {
             manual_gpu_pct: 60,
             default_preset: FirmwarePreset::Balanced,
             dynamic_profile: DynamicProfile::Balanced,
+            check_updates_on_startup: true,
+            auto_update_enabled: false,
         }
     }
 }
