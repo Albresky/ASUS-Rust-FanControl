@@ -15,6 +15,7 @@ use crate::hardware::mock::MockHardware;
 use crate::hardware::nvml::NvmlClient;
 use crate::hardware::resources::{
     clean_gpu_name, is_system_account, read_cpu_model_name, CpuLoadSampler,
+    PerCoreThermalEstimator,
 };
 
 use windows_sys::Win32::UI::WindowsAndMessaging::PostMessageW;
@@ -296,6 +297,7 @@ fn run_loop(
     let mut manual_gpu = cfg.hardware.manual_gpu_pct;
 
     let mut cpu_load_sampler = CpuLoadSampler::new();
+    let mut per_core_estimator = PerCoreThermalEstimator::new();
     let profile_path = SmartProfile::default_path();
     let mut smart_profile = shared.lock().unwrap().smart_profile.clone();
     let mut samples_since_save = 0u32;
@@ -747,6 +749,12 @@ fn run_loop(
             gpu_temp = None;
         }
 
+        let (core_temps, core_loads) = if let Some(m) = mock.as_ref() {
+            m.sample_cores()
+        } else {
+            per_core_estimator.sample(cpu_temp)
+        };
+
         let t_sec = started.elapsed().as_secs_f64();
 
         // 4. Publish snapshot & history
@@ -779,6 +787,9 @@ fn run_loop(
                 dynamic_saturated: dyn_saturated,
                 dynamic_cpu_load_pct: cpu_load_now.unwrap_or(0.0),
                 dynamic_gpu_power_w: gpu_pwr_now,
+                core_temps: core_temps.clone(),
+                core_loads,
+                core_temp_estimated: true,
                 failsafe_active,
                 calibrating: calib_active,
                 calib_progress,
@@ -792,6 +803,7 @@ fn run_loop(
                 gpu_temp: gpu_temp.map(|v| v as f64),
                 cpu_rpm: cpu_rpm.map(|v| v as f64),
                 gpu_rpm: gpu_rpm.map(|v| v as f64),
+                core_temps,
             });
         }
 

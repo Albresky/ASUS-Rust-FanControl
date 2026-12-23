@@ -70,4 +70,25 @@ impl MockHardware {
             Some(self.gpu_temp.round() as u8),
         )
     }
+
+    /// Generates realistic 8-core mock temperatures & loads (including a drifting hotspot
+    /// and one slightly warmer Core 2 to showcase Delta-T & Heatmap diagnostics).
+    pub fn sample_cores(&self) -> (Vec<u8>, Vec<f32>) {
+        let t = self.tick as f64 * 0.25;
+        let pkg = self.cpu_temp;
+        let hotspot = ((t * 0.18).floor() as usize) % 8;
+        let mut temps = Vec::with_capacity(8);
+        let mut loads = Vec::with_capacity(8);
+        for c in 0..8 {
+            let phase = (t * 0.55 + c as f64 * 0.9).sin() * 0.5 + 0.5;
+            let boost = if c == hotspot { 1.0 } else { 0.0 };
+            let paste_bias = if c == 2 { 5.0 } else { 0.0 };
+            let load = ((18.0 + phase * 42.0 + boost * 38.0).clamp(4.0, 99.0)) as f32;
+            let drop = (1.0 - (load as f64 / 100.0)) * 13.0;
+            let ct = (pkg - drop + paste_bias).clamp(38.0, pkg.max(40.0)).round() as u8;
+            temps.push(ct);
+            loads.push(load);
+        }
+        (temps, loads)
+    }
 }

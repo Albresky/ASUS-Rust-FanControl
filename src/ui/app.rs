@@ -35,6 +35,7 @@ use crate::hardware::resources::{
 use crate::hardware::worker::{HardwareWorker, WM_APP_TELEMETRY};
 use crate::i18n::{I18n, Language};
 use crate::ui::canvas::{FontCache, GdiPlus, InputState, RectF, TextAlign, UiCtx};
+use crate::ui::cores_view::{render_cores_view, CoresAction, CoresViewState};
 use crate::ui::curve_view::{render_curve_view, CurveAction, CurveSubTab};
 use crate::ui::monitor_view::{render_monitor_view, MonitorAction};
 use crate::ui::settings_view::{render_settings_view, SettingsAction, SettingsTab};
@@ -43,6 +44,7 @@ use crate::ui::theme::{Color, Palette};
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum MainPage {
     Monitor,
+    Cores,
     Curve,
     Settings,
 }
@@ -51,6 +53,7 @@ impl MainPage {
     fn label<'a>(self, tr: &'a I18n) -> &'a str {
         match self {
             MainPage::Monitor => &tr.nav_monitor,
+            MainPage::Cores => &tr.nav_cores,
             MainPage::Curve => &tr.nav_curve,
             MainPage::Settings => &tr.nav_settings,
         }
@@ -123,6 +126,7 @@ struct AppState {
     tr: I18n,
     loaded_lang: Language,
     page: MainPage,
+    cores_state: CoresViewState,
     settings_tab: SettingsTab,
     curve_sub_tab: CurveSubTab,
     curve_channel: usize,
@@ -252,6 +256,7 @@ impl AppState {
         };
 
         let mut pending_monitor = MonitorAction::None;
+        let mut pending_cores = CoresAction::None;
         let mut pending_curve = CurveAction::None;
         let mut pending_settings = SettingsAction::None;
 
@@ -381,9 +386,14 @@ impl AppState {
             ui.fill_rect(RectF::new(0.0, nav_y, w, nav_h), pal.bg_panel);
             ui.line(0.0, nav_y + nav_h - 1.0, w, nav_y + nav_h - 1.0, pal.border);
 
-            let pages = [MainPage::Monitor, MainPage::Curve, MainPage::Settings];
+            let pages = [
+                MainPage::Monitor,
+                MainPage::Cores,
+                MainPage::Curve,
+                MainPage::Settings,
+            ];
             for (i, page) in pages.iter().enumerate() {
-                let tr_rect = RectF::new(12.0 + i as f32 * 88.0, nav_y + 2.0, 84.0, nav_h - 3.0);
+                let tr_rect = RectF::new(12.0 + i as f32 * 84.0, nav_y + 2.0, 80.0, nav_h - 3.0);
                 if ui.underline_tab(tr_rect, page.label(&self.tr), self.page == *page) {
                     self.page = *page;
                 }
@@ -461,6 +471,18 @@ impl AppState {
                         &guard.snapshot,
                         &guard.history,
                         &mut self.cfg,
+                        &self.tr,
+                    );
+                }
+                MainPage::Cores => {
+                    let guard = self.worker.shared.lock().unwrap();
+                    pending_cores = render_cores_view(
+                        &mut ui,
+                        content,
+                        &guard.snapshot,
+                        &guard.history,
+                        &self.cfg,
+                        &mut self.cores_state,
                         &self.tr,
                     );
                 }
@@ -626,6 +648,15 @@ impl AppState {
                 self.request_redraw();
             }
             MonitorAction::SaveConfig => {
+                self.save_config(false);
+            }
+        }
+
+        match pending_cores {
+            CoresAction::None => {}
+            CoresAction::SetHistorySeconds(secs) => {
+                self.cfg.acquisition.history_seconds = secs;
+                self.worker.post_config(self.cfg.clone(), false);
                 self.save_config(false);
             }
         }
@@ -905,6 +936,7 @@ pub fn run_native_window(cfg: AppConfig, config_path: PathBuf, mock_mode: bool) 
         tr,
         loaded_lang,
         page: MainPage::Monitor,
+        cores_state: CoresViewState::default(),
         settings_tab: SettingsTab::AppearanceChart,
         curve_sub_tab: CurveSubTab::Editor,
         curve_channel: 0,

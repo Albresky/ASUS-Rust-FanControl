@@ -2,8 +2,27 @@ app_title = "ASUS TUF Fan Control"
 
 # Top navigation
 nav_monitor = "监控"
+nav_cores = "多核热力"
 nav_curve = "温控曲线"
 nav_settings = "设置"
+
+# Multi-core thermal view
+sec_cores_overview = "多核温差诊断"
+lbl_core_spread = "最大温差 ΔT"
+lbl_core_median = "中位数"
+lbl_core_est = "EC+负载估算"
+tip_core_est = "结合真实 EC 封装温度与 Win32 每核心实时利用率推导各物理核心热点分布，无需加载不安全的 Ring-0 驱动"
+sec_cores_envelope = "核心温度包络带 (Min–Max / 中位数)"
+lbl_envelope_legend = "阴影 Min–Max · 蓝线 中位数 · 橙线 最热核"
+sec_cores_heatmap = "每核热力时间轴矩阵"
+sec_cores_bars = "每核实时温度与峰值刻度"
+tab_cores_heatmap = "热力矩阵"
+tab_cores_bars = "实时微条"
+btn_hm_abs = "绝对温度"
+btn_hm_delta = "相对温差"
+btn_sort_core = "按核号"
+btn_sort_temp = "按温度"
+lbl_core_click_hint = "点击任意核心行可在上方包络图高亮锁定该核心曲线，悬停时间轴支持双图联动"
 
 # Top status badge
 badge_failsafe = "过热保护 · 100%"

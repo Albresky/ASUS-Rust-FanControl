@@ -33,6 +33,9 @@ pub struct TelemetrySnapshot {
     pub dynamic_saturated: bool,
     pub dynamic_cpu_load_pct: f32,
     pub dynamic_gpu_power_w: Option<f32>,
+    pub core_temps: Vec<u8>,
+    pub core_loads: Vec<f32>,
+    pub core_temp_estimated: bool,
     pub failsafe_active: bool,
     pub calibrating: bool,
     pub calib_progress: f32,
@@ -70,6 +73,9 @@ impl Default for TelemetrySnapshot {
             dynamic_saturated: false,
             dynamic_cpu_load_pct: 0.0,
             dynamic_gpu_power_w: None,
+            core_temps: Vec::new(),
+            core_loads: Vec::new(),
+            core_temp_estimated: true,
             failsafe_active: false,
             calibrating: false,
             calib_progress: 0.0,
@@ -79,7 +85,7 @@ impl Default for TelemetrySnapshot {
     }
 }
 
-#[derive(Debug, Clone, Copy)]
+#[derive(Debug, Clone)]
 #[allow(dead_code)]
 pub struct HistoryPoint {
     pub t_sec: f64,
@@ -87,6 +93,37 @@ pub struct HistoryPoint {
     pub gpu_temp: Option<f64>,
     pub cpu_rpm: Option<f64>,
     pub gpu_rpm: Option<f64>,
+    pub core_temps: Vec<u8>,
+}
+
+impl HistoryPoint {
+    /// Returns (min, median, max, hottest_core_idx) across per-core temperatures.
+    pub fn core_summary(&self) -> Option<(f64, f64, f64, usize)> {
+        if self.core_temps.is_empty() {
+            return None;
+        }
+        let mut max_v = 0u8;
+        let mut max_i = 0usize;
+        let mut min_v = u8::MAX;
+        for (i, &t) in self.core_temps.iter().enumerate() {
+            if t < min_v {
+                min_v = t;
+            }
+            if t > max_v {
+                max_v = t;
+                max_i = i;
+            }
+        }
+        let mut sorted = self.core_temps.clone();
+        sorted.sort_unstable();
+        let mid = sorted.len() / 2;
+        let med = if sorted.len() % 2 == 1 {
+            sorted[mid] as f64
+        } else {
+            (sorted[mid - 1] as f64 + sorted[mid] as f64) * 0.5
+        };
+        Some((min_v as f64, med, max_v as f64, max_i))
+    }
 }
 
 #[derive(Debug, Clone, Copy, Default)]

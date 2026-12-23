@@ -2,8 +2,27 @@ app_title = "ASUS TUF Fan Control"
 
 # Top navigation
 nav_monitor = "Monitor"
+nav_cores = "Per-Core"
 nav_curve = "Fan Curve"
 nav_settings = "Settings"
+
+# Multi-core thermal view
+sec_cores_overview = "Per-Core Spread"
+lbl_core_spread = "Max ΔT"
+lbl_core_median = "Median"
+lbl_core_est = "EC+Load Est"
+tip_core_est = "Anchors real EC package temperature with real Win32 per-core utilization to visualize per-core hotspots without unsafe Ring-0 drivers"
+sec_cores_envelope = "Core Thermal Envelope (Min–Max / Median)"
+lbl_envelope_legend = "Band Min–Max · Blue Median · Amber Hotspot"
+sec_cores_heatmap = "Per-Core Thermal Timeline Heatmap"
+sec_cores_bars = "Live Per-Core Bars & Peak Hold"
+tab_cores_heatmap = "Heatmap"
+tab_cores_bars = "Live Bars"
+btn_hm_abs = "Abs °C"
+btn_hm_delta = "Delta ΔT"
+btn_sort_core = "By Core"
+btn_sort_temp = "By Temp"
+lbl_core_click_hint = "Click any core row to lock/highlight its trace on the envelope chart; hover to sync timeline"
 
 # Top status badge
 badge_failsafe = "FAILSAFE · 100%"

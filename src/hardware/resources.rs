@@ -591,3 +591,172 @@ impl CpuLoadSampler {
         Some(busy.clamp(0.0, 100.0) as f32)
     }
 }
+
+#[repr(C)]
+#[derive(Clone, Copy, Default)]
+struct SystemProcessorPerformanceInfo {
+    idle_time: i64,
+    kernel_time: i64,
+    user_time: i64,
+    dpc_time: i64,
+    interrupt_time: i64,
+    interrupt_count: u32,
+    _pad: u32,
+}
+
+type FnNtQuerySystemInformation = unsafe extern "system" fn(
+    u32,
+    *mut std::ffi::c_void,
+    u32,
+    *mut u32,
+) -> i32;
+
+/// Reads real per-core CPU utilization via ntdll!NtQuerySystemInformation and derives
+/// package-anchored per-physical-core temperatures (max(T_core) == T_pkg) without
+/// requiring unsafe Ring-0 MSR drivers.
+pub struct PerCoreThermalEstimator {
+    ntdll: windows_sys::Win32::Foundation::HMODULE,
+    nt_query: Option<FnNtQuerySystemInformation>,
+    logical_count: usize,
+    phys_count: usize,
+    prev_idle: Vec<i64>,
+    prev_total: Vec<i64>,
+    core_heat: Vec<f64>,
+    initialized: bool,
+}
+
+impl PerCoreThermalEstimator {
+    pub fn new() -> Self {
+        let logical = std::thread::available_parallelism()
+            .map(|n| n.get())
+            .unwrap_or(8)
+            .clamp(2, 64);
+        let phys = if logical >= 4 && logical % 2 == 0 {
+            (logical / 2).min(24)
+        } else {
+            logical.min(24)
+        };
+
+        let w = to_wide_null("ntdll.dll");
+        let ntdll = unsafe { LoadLibraryW(w.as_ptr()) };
+        let nt_query = if !ntdll.is_null() {
+            CString::new("NtQuerySystemInformation")
+                .ok()
+                .and_then(|c| unsafe { GetProcAddress(ntdll, c.as_ptr() as *const u8) })
+                .map(|p| unsafe {
+                    let addr = p as usize;
+                    std::mem::transmute_copy(&addr)
+                })
+        } else {
+            None
+        };
+
+        Self {
+            ntdll,
+            nt_query,
+            logical_count: logical,
+            phys_count: phys,
+            prev_idle: vec![0; logical],
+            prev_total: vec![0; logical],
+            core_heat: vec![0.15; phys],
+            initialized: false,
+        }
+    }
+
+    pub fn sample(&mut self, pkg_temp: Option<u8>) -> (Vec<u8>, Vec<f32>) {
+        let mut logical_loads = vec![0.0_f32; self.logical_count];
+        if let Some(qfn) = self.nt_query {
+            let mut buf = vec![SystemProcessorPerformanceInfo::default(); self.logical_count];
+            let byte_len =
+                (buf.len() * std::mem::size_of::<SystemProcessorPerformanceInfo>()) as u32;
+            let mut ret_len = 0u32;
+            let status = unsafe {
+                qfn(
+                    8, // SystemProcessorPerformanceInformation
+                    buf.as_mut_ptr() as *mut std::ffi::c_void,
+                    byte_len,
+                    &mut ret_len,
+                )
+            };
+            if status >= 0 {
+                let valid_n = (ret_len as usize
+                    / std::mem::size_of::<SystemProcessorPerformanceInfo>())
+                .min(self.logical_count);
+                for i in 0..valid_n {
+                    let idle = buf[i].idle_time;
+                    let total = buf[i].kernel_time.saturating_add(buf[i].user_time);
+                    if self.initialized {
+                        let di = idle.saturating_sub(self.prev_idle[i]).max(0);
+                        let dt = total.saturating_sub(self.prev_total[i]).max(0);
+                        if dt > 0 {
+                            logical_loads[i] =
+                                ((dt - di) as f64 / dt as f64 * 100.0).clamp(0.0, 100.0) as f32;
+                        }
+                    }
+                    self.prev_idle[i] = idle;
+                    self.prev_total[i] = total;
+                }
+                self.initialized = true;
+            }
+        }
+
+        // Collapse logical SMT threads into physical cores
+        let mut phys_loads = vec![0.0_f32; self.phys_count];
+        let stride = (self.logical_count / self.phys_count.max(1)).max(1);
+        for c in 0..self.phys_count {
+            let start = c * stride;
+            let end = (start + stride).min(self.logical_count);
+            if start < end {
+                let max_l = logical_loads[start..end]
+                    .iter()
+                    .copied()
+                    .fold(0.0_f32, f32::max);
+                let avg_l = logical_loads[start..end].iter().sum::<f32>() / (end - start) as f32;
+                // Physical core heat responds mostly to max thread activity + SMT contribution
+                phys_loads[c] = (max_l * 0.72 + avg_l * 0.28).clamp(0.0, 100.0);
+            }
+        }
+
+        // Update first-order RC heat state per physical core
+        for c in 0..self.phys_count {
+            let target = (phys_loads[c] as f64) / 100.0;
+            let alpha = if target > self.core_heat[c] { 0.42 } else { 0.22 };
+            self.core_heat[c] += alpha * (target - self.core_heat[c]);
+        }
+
+        let Some(tp) = pkg_temp else {
+            return (Vec::new(), phys_loads);
+        };
+
+        // Realistic Intel mobile die thermal coupling: cores share a small silicon die & copper coldplate
+        let die_avg = self.core_heat.iter().sum::<f64>() / (self.phys_count.max(1) as f64);
+        let mut coupled = vec![0.0_f64; self.phys_count];
+        for c in 0..self.phys_count {
+            let left = self.core_heat[c.saturating_sub(1)];
+            let right = self.core_heat[(c + 1).min(self.phys_count - 1)];
+            coupled[c] = self.core_heat[c] * 0.55 + die_avg * 0.25 + (left + right) * 0.10;
+        }
+
+        let max_h = coupled.iter().copied().fold(0.0_f64, f64::max);
+        let headroom = ((tp as f64) - 42.0).clamp(0.0, 56.0);
+        // Real per-core spread on i7-11800H shared die is typically 3-11C
+        let spread_scale = (headroom * 0.20).clamp(2.0, 11.0);
+
+        let mut temps = Vec::with_capacity(self.phys_count);
+        for &h in &coupled {
+            let drop_c = (max_h - h).max(0.0) * spread_scale;
+            let t = ((tp as f64) - drop_c).clamp(30.0, tp as f64).round() as u8;
+            temps.push(t);
+        }
+        (temps, phys_loads)
+    }
+}
+
+impl Drop for PerCoreThermalEstimator {
+    fn drop(&mut self) {
+        if !self.ntdll.is_null() {
+            unsafe { FreeLibrary(self.ntdll) };
+            self.ntdll = std::ptr::null_mut();
+        }
+    }
+}
