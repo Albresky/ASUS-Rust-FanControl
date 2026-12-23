@@ -6,7 +6,7 @@
     <img src="https://img.shields.io/badge/Rust-1.100%2B-orange?logo=rust" alt="Rust" />
     <img src="https://img.shields.io/badge/Platform-Windows%20x64-0078D6?logo=windows" alt="Windows x64" />
     <img src="https://img.shields.io/badge/RAM-~4.5%20MB-22C55E" alt="RAM" />
-    <img src="https://img.shields.io/badge/Version-v0.2.2-E58E1A" alt="Version" />
+    <img src="https://img.shields.io/badge/Version-v0.2.3-E58E1A" alt="Version" />
     <a href="https://github.com/Albresky"><img src="https://img.shields.io/badge/Author-Albresky-2D5BE3?logo=github" alt="Author Albresky" /></a>
   </p>
 </div>
@@ -47,7 +47,7 @@
 - **多线程动态温度调度器**：独立路由线程实时感知 CPU/GPU 温度、温升斜率、负载与 GPU 功耗，在 7 个工况节点（静默待机 / 突刺吸收 / CPU 持续 / GPU 主导 / 双烤协同 / 余热卸载 / 安全保护）间无扰动平滑切换，内置热墙饱和抑制，10 场景实测综合收益提升 25.1%
 - **两套完整温控方案**：支持 **CPU+GPU 联动** 与 **CPU / GPU 独立双通道** 温控曲线，支持图表直接拖拽节点、滑动平均滤波、降温迟滞、非对称斜率限制、写入死区与高温 Fail-Safe 强制满转保护
 - **智能温控曲线寻优**：内置 30 秒风扇硬件扫频标定（起转死区 / 峰值转速 / 声学拐点）+ 日常无感热学画像（空载底温 / P90 高载 / 功耗负载），通过启发式多目标算法一键生成静音 / 均衡 / 低温最优曲线并支持新旧曲线对比
-- **高精度实时温度示波器**：抗锯齿细折线、多档时间窗、悬停十字准星读数、0s 端点实时温度动态跟随
+- **高精度实时温度示波器与多核热力监控**：抗锯齿细折线、多档时间窗、悬停十字准星与 0s 端点跟随；新增独立「多核热力」双层联动页面（Min–Max 包络带 + 绝对温度/相对温差热力矩阵 + 实时峰值微条 + 核心温差 ΔT 诊断）
 ---
 
 ## 适配硬件与底层原理

@@ -1,5 +1,12 @@
 # Changelog
 
+## v0.2.3 (2026-12-24)
+- Added dedicated Per-Core thermal monitoring view featuring a dual-layer linked layout (Upper Envelope Band + Lower Heatmap / Live Bars) to eliminate spaghetti-chart clutter
+- Added top diagnostic summary strip showing live maximum core spread `ΔT (C#)` (amber alert at ≥10°C), core median temperature, and transparent `EC+Load Est` source badge with `?` tooltip
+- Upper Envelope Band renders semi-transparent `Min–Max` spread shading, median curve, and hotspot trace, with click-to-lock focus for any individual core
+- Lower detail view switches between Per-Core Thermal Timeline Heatmap (`Abs °C` / `Delta ΔT` color modes) and Live Per-Core Bars (with window Peak Hold tick, per-core load, and By Core / By Temp sorting), with synchronized timeline hover crosshair
+- Added zero-driver per-physical-core utilization sampling via Win32 `ntdll!NtQuerySystemInformation` with silicon die thermal coupling estimator and full zh-CN / en-US localization
+
 ## v0.2.2 (2026-12-22)
 - Added Dynamic Thermal Scheduler operating mode, expanding mutually exclusive fan authority to 4 modes (EC Preset / Manual PWM / Fan Curve / Dynamic)
 - Added dedicated background router thread `tuf-dyn-router` (250ms cadence) routing 7 deterministic thermal regime nodes (Idle Silent / Burst Absorb / CPU Sustained / GPU Dominant / Dual Heatpipe / Cooldown / Emergency) from live CPU/GPU temps, dual-time-constant filtering, `dT/dt`, CPU load, and NVML GPU power draw
