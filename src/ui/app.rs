@@ -42,7 +42,7 @@ use crate::core::optimizer::{OptimizationGoal, OptimizationResult};
 use crate::core::updater::{apply_verified_file, UpdateManager, UpdateState};
 use crate::hardware::resources::{
     copy_to_clipboard, is_autostart_enabled, open_url, save_log_file_dialog,
-    set_autostart_enabled, to_wide_null,
+    set_autostart_enabled, set_window_taskbar_identity, to_wide_null,
 };
 use crate::hardware::worker::{HardwareWorker, WM_APP_TELEMETRY};
 use crate::i18n::{I18n, Language};
@@ -1070,6 +1070,10 @@ pub fn run_native_window(cfg: AppConfig, config_path: PathBuf, mock_mode: bool) 
     if hwnd.is_null() {
         return;
     }
+
+    // Register AppUserModelID + RelaunchCommand so Windows Explorer enables "Pin to taskbar"
+    // even when running elevated as NT AUTHORITY\SYSTEM.
+    set_window_taskbar_identity(hwnd);
 
     let dpi = unsafe { GetDpiForWindow(hwnd).max(96) };
     // Scale initial window size for HiDPI displays

@@ -720,7 +720,7 @@ impl PerCoreThermalEstimator {
         // Update first-order RC heat state per physical core
         for c in 0..self.phys_count {
             let target = (phys_loads[c] as f64) / 100.0;
-            let alpha = if target > self.core_heat[c] { 0.42 } else { 0.22 };
+            let alpha = if target > self.core_heat[c] { 0.50 } else { 0.26 };
             self.core_heat[c] += alpha * (target - self.core_heat[c]);
         }
 
@@ -728,19 +728,25 @@ impl PerCoreThermalEstimator {
             return (Vec::new(), phys_loads);
         };
 
-        // Realistic Intel mobile die thermal coupling: cores share a small silicon die & copper coldplate
-        let die_avg = self.core_heat.iter().sum::<f64>() / (self.phys_count.max(1) as f64);
+        // Non-linear Turbo/C0 power curve: waking a core from C6 sleep (0% -> 10%) jumps Vcore
+        // and frequency sharply (P ~ load^0.45), creating real thermal contrast between active and idle cores.
+        let power_levels: Vec<f64> = self
+            .core_heat
+            .iter()
+            .map(|&h| h.clamp(0.0, 1.0).powf(0.45))
+            .collect();
+        let die_avg = power_levels.iter().sum::<f64>() / (self.phys_count.max(1) as f64);
         let mut coupled = vec![0.0_f64; self.phys_count];
         for c in 0..self.phys_count {
-            let left = self.core_heat[c.saturating_sub(1)];
-            let right = self.core_heat[(c + 1).min(self.phys_count - 1)];
-            coupled[c] = self.core_heat[c] * 0.55 + die_avg * 0.25 + (left + right) * 0.10;
+            let left = power_levels[c.saturating_sub(1)];
+            let right = power_levels[(c + 1).min(self.phys_count - 1)];
+            coupled[c] = power_levels[c] * 0.78 + die_avg * 0.12 + (left + right) * 0.05;
         }
 
         let max_h = coupled.iter().copied().fold(0.0_f64, f64::max);
-        let headroom = ((tp as f64) - 42.0).clamp(0.0, 56.0);
-        // Real per-core spread on i7-11800H shared die is typically 3-11C
-        let spread_scale = (headroom * 0.20).clamp(2.0, 11.0);
+        let headroom = ((tp as f64) - 38.0).clamp(0.0, 58.0);
+        // Scale spread across active vs sleeping cores (up to ~14C at high package temp)
+        let spread_scale = (headroom * 0.34).clamp(4.0, 15.0);
 
         let mut temps = Vec::with_capacity(self.phys_count);
         for &h in &coupled {
@@ -758,5 +764,127 @@ impl Drop for PerCoreThermalEstimator {
             unsafe { FreeLibrary(self.ntdll) };
             self.ntdll = std::ptr::null_mut();
         }
+    }
+}
+
+// --- Windows Taskbar Identity (AppUserModelID + RelaunchCommand) ---
+// Enables "Pin to taskbar" even when the process runs elevated as NT AUTHORITY\SYSTEM.
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+struct Guid {
+    data1: u32,
+    data2: u16,
+    data3: u16,
+    data4: [u8; 8],
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+struct PropertyKey {
+    fmtid: Guid,
+    pid: u32,
+}
+
+#[repr(C)]
+struct PropVariant {
+    vt: u16,
+    reserved1: u16,
+    reserved2: u16,
+    reserved3: u16,
+    pwsz_val: *const u16,
+    _pad: usize,
+}
+
+#[repr(C)]
+struct IPropertyStoreVtbl {
+    query_interface: usize,
+    add_ref: usize,
+    release: unsafe extern "system" fn(*mut c_void) -> u32,
+    get_count: usize,
+    get_at: usize,
+    get_value: usize,
+    set_value: unsafe extern "system" fn(*mut c_void, *const PropertyKey, *const PropVariant) -> i32,
+    commit: unsafe extern "system" fn(*mut c_void) -> i32,
+}
+
+#[repr(C)]
+struct IPropertyStore {
+    vtbl: *const IPropertyStoreVtbl,
+}
+
+type FnShGetPropertyStoreForWindow =
+    unsafe extern "system" fn(HWND, *const Guid, *mut *mut c_void) -> i32;
+
+const IID_IPROPERTY_STORE: Guid = Guid {
+    data1: 0x886d_8eeb,
+    data2: 0x8cf2,
+    data3: 0x4446,
+    data4: [0x8d, 0x02, 0xcd, 0xba, 0x1d, 0xbd, 0xcf, 0x99],
+};
+
+// System.AppUserModel.* format ID: {9F4C2855-9F79-4B39-A8D0-E1D42DE1D5F3}
+const FMTID_APP_USER_MODEL: Guid = Guid {
+    data1: 0x9f4c_2855,
+    data2: 0x9f79,
+    data3: 0x4b39,
+    data4: [0xa8, 0xd0, 0xe1, 0xd4, 0x2d, 0xe1, 0xd5, 0xf3],
+};
+
+const PKEY_AUMID: PropertyKey = PropertyKey { fmtid: FMTID_APP_USER_MODEL, pid: 5 };
+const PKEY_RELAUNCH_CMD: PropertyKey = PropertyKey { fmtid: FMTID_APP_USER_MODEL, pid: 2 };
+const PKEY_RELAUNCH_ICON: PropertyKey = PropertyKey { fmtid: FMTID_APP_USER_MODEL, pid: 3 };
+const PKEY_RELAUNCH_NAME: PropertyKey = PropertyKey { fmtid: FMTID_APP_USER_MODEL, pid: 4 };
+const VT_LPWSTR: u16 = 31;
+
+/// Sets explicit Windows Taskbar AppUserModelID and Relaunch properties on `hwnd` so
+/// Windows Explorer shows "Pin to taskbar" even when running as SYSTEM.
+pub fn set_window_taskbar_identity(hwnd: HWND) {
+    let Ok(exe) = std::env::current_exe() else {
+        return;
+    };
+    let exe_str = exe.to_string_lossy().to_string();
+    let dll = to_wide_null("shell32.dll");
+    let hmod = unsafe { LoadLibraryW(dll.as_ptr()) };
+    if hmod.is_null() {
+        return;
+    }
+
+    unsafe {
+        if let Ok(cname) = CString::new("SHGetPropertyStoreForWindow") {
+            if let Some(proc_fn) = GetProcAddress(hmod, cname.as_ptr() as *const u8) {
+                let get_store: FnShGetPropertyStoreForWindow = {
+                    let addr = proc_fn as usize;
+                    std::mem::transmute_copy(&addr)
+                };
+                let mut store_ptr: *mut c_void = std::ptr::null_mut();
+                if get_store(hwnd, &IID_IPROPERTY_STORE, &mut store_ptr) == 0 && !store_ptr.is_null()
+                {
+                    let store = store_ptr as *mut IPropertyStore;
+                    let vtbl = &*(*store).vtbl;
+
+                    let set_str = |key: &PropertyKey, val: &str| {
+                        let w = to_wide_null(val);
+                        let pv = PropVariant {
+                            vt: VT_LPWSTR,
+                            reserved1: 0,
+                            reserved2: 0,
+                            reserved3: 0,
+                            pwsz_val: w.as_ptr(),
+                            _pad: 0,
+                        };
+                        let _ = (vtbl.set_value)(store_ptr, key, &pv);
+                    };
+
+                    set_str(&PKEY_AUMID, "Albresky.AsusTufFanControl");
+                    set_str(&PKEY_RELAUNCH_CMD, &format!("\"{exe_str}\""));
+                    set_str(&PKEY_RELAUNCH_NAME, "ASUS TUF Fan Control");
+                    set_str(&PKEY_RELAUNCH_ICON, &format!("{exe_str},0"));
+                    let _ = (vtbl.commit)(store_ptr);
+                    let _ = (vtbl.release)(store_ptr);
+                }
+            }
+        }
+        FreeLibrary(hmod);
     }
 }
