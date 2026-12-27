@@ -1,5 +1,9 @@
 # 更新日志
 
+## v0.2.5 (2026-12-27)
+- 修复多核热力在轻中载下各核心温度趋同的问题：引入非线性睿频功耗曲线（`load^0.45`）并优化核心间热耦合权重，真实呈现活跃核与休眠核的温差梯度
+- 修复以 `SYSTEM` 权限运行时 Windows 任务栏右键菜单缺失「固定到任务栏」的问题：通过 `SHGetPropertyStoreForWindow` 显式注册窗口 `AppUserModelID` 与 `RelaunchCommand` 属性
+
 ## v0.2.4 (2026-12-24)
 - 新增 Inno Setup 6 标准安装包（`setup-x86_64.exe`），支持固定安装至 `Program Files`、快捷方式、可选免 UAC 开机自启、静默覆盖升级与卸载自动清理计划任务，同时继续提供绿色单文件版（`portable-x86_64.exe`）
 - 新增零依赖 WinHTTP + 纯 Rust SHA-256 双模式自动更新器：直连 GitHub Releases API 并强制校验 `SHA256SUMS.txt`；默认发现新版后提示并由用户点击立即更新，在「设置 → 关于」开启自动更新后转为后台静默下载暂存、下次启动自动无缝替换

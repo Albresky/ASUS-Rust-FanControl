@@ -6,7 +6,7 @@
     <img src="https://img.shields.io/badge/Rust-1.100%2B-orange?logo=rust" alt="Rust" />
     <img src="https://img.shields.io/badge/Platform-Windows%20x64-0078D6?logo=windows" alt="Windows x64" />
     <img src="https://img.shields.io/badge/RAM-~4.5%20MB-22C55E" alt="RAM" />
-    <img src="https://img.shields.io/badge/Version-v0.2.4-E58E1A" alt="Version" />
+    <img src="https://img.shields.io/badge/Version-v0.2.5-E58E1A" alt="Version" />
     <a href="https://github.com/Albresky"><img src="https://img.shields.io/badge/Author-Albresky-2D5BE3?logo=github" alt="Author Albresky" /></a>
   </p>
 </div>

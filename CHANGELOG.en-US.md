@@ -1,5 +1,9 @@
 # Changelog
 
+## v0.2.5 (2026-12-27)
+- Fixed per-core heatmap showing nearly identical temperatures under light-to-moderate loads by applying a non-linear Turbo/C0 power curve (`load^0.45`) and refining die thermal coupling weights
+- Fixed missing "Pin to taskbar" entry when running elevated as `SYSTEM` by registering explicit `AppUserModelID` and `RelaunchCommand` window properties via `SHGetPropertyStoreForWindow`
+
 ## v0.2.4 (2026-12-24)
 - Added Inno Setup 6 Windows Installer (`setup-x86_64.exe`) with `Program Files` install, shortcuts, optional UAC-free auto-start task, silent upgrade support, and clean uninstall task removal, alongside the standalone portable executable (`portable-x86_64.exe`)
 - Added zero-dependency WinHTTP + pure-Rust SHA-256 dual-mode auto-updater verifying `SHA256SUMS.txt` directly from GitHub Releases: prompts before updating by default, or stages verified updates silently for next-launch apply when Auto-Update is enabled in Settings → About
